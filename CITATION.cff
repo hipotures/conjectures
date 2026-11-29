@@ -2,8 +2,8 @@ cff-version: 1.2.0
 message: "If you use these results, formal proofs, or certificates, please cite them as below."
 title: "Conjectures: computer-assisted and formally verified results on open problems in mathematics"
 type: software
-version: "1.2.0"
-date-released: "2026-11-28"
+version: "1.3.0"
+date-released: "2026-11-29"
 doi: "10.5281/zenodo.24588312"
 authors:
   - family-names: "Marszałek"
@@ -26,9 +26,15 @@ keywords:
   - computer-assisted proof
   - vertex-transitive graphs
   - graph lifts
+  - matrix multiplication
+  - tensor rank
+  - bilinear algorithms
+  - structured matrices
+  - flip graphs
 abstract: >-
   Papers, code, data and machine-checked proofs (Lean 4, DRAT) for results on
-  open problems in mathematics. Current problem: the Erdős–Gyárfás conjecture
-  (graphs without cycles whose length is a power of two). Code in
+  open problems in mathematics. Current problems: the Erdős–Gyárfás conjecture
+  (graphs without cycles whose length is a power of two) and the rank of
+  structured matrix multiplication. Code in
   results/cubic-bipartite-power-of-two-cycles/src is MIT-licensed (adapted from
   Julius Tranquilli); everything else is CC0.

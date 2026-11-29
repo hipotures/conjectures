@@ -3,7 +3,7 @@ name = "fmm"
 version = "0.1.0"
 edition = "2024"
 description = "Flip-graph search for matrix multiplication schemes (F2 reference core and CPU walker)"
-license = "MIT"
+license = "CC0-1.0"
 publish = false
 
 [features]
