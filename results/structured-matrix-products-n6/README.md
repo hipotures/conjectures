@@ -2,7 +2,7 @@
 
 **Category A** for the upper bounds (every scheme is a theorem of the Lean
 kernel); the lower bounds in Table 2 of the paper are computer-assisted and not
-formalized. Paper: [`paper.pdf`](paper.pdf) ([TeX](paper.tex)). Status: draft.
+formalized. Paper: [`paper.pdf`](paper.pdf) ([TeX](paper.tex)).
 
 > **Theorem.** R(st6) ≤ 56 over ℤ[1/2], R(wt6) ≤ 68 over ℤ[1/14],
 > R(kt6) ≤ 57 over ℤ, R(ut6) ≤ 49, R(uu6) ≤ 50 and R(wt5) ≤ 41 with
