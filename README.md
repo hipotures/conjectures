@@ -152,7 +152,7 @@ graphs.
 
 ### [Bilinear algorithms for structured 6×6 matrix products, with Lean certificates](results/structured-matrix-products-n6/paper.pdf)
 
-Structured matrix multiplication · category A (upper bounds) · 4 pages · draft
+Structured matrix multiplication · category A (upper bounds) · 5 pages · draft
 
 The product of two symmetric 6×6 matrices (upper triangle of the result) needs
 at most **56 = C(8,3)** multiplications, continuing the published values

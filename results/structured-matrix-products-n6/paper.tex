@@ -10,7 +10,6 @@
 \usepackage{microtype}
 \usepackage{enumitem}
 \usepackage[hidelinks]{hyperref}
-\usepackage{xurl}
 \usepackage{orcidlink}
 \usepackage[capitalise,nameinlink]{cleveref}
 
@@ -74,13 +73,16 @@ the symmetric and $\wt$ families and $26$--$30$ for the others at $n=6$.
 
 \section{Introduction}
 
-A bilinear algorithm for a bilinear map $\varphi\colon K^{p}\times K^{q}\to
-K^{s}$ computes $r$ products $m_\rho=\ell_\rho(a)\,\ell'_\rho(b)$ of linear
-forms and returns linear combinations of them. The least such $r$ is the
-tensor rank $\R(T_\varphi)$ of the coefficient tensor $T_\varphi\in
-K^{p}\otimes K^{q}\otimes K^{s}$. Because the products never use
-commutativity of the inputs, an algorithm for $n\times n$ blocks can be
-applied recursively.
+Let $K$ be a field. A bilinear algorithm for a bilinear map
+$\varphi\colon K^{p}\times K^{q}\to K^{s}$ computes $r$ products
+$m_\rho=\ell_\rho(a)\,\ell'_\rho(b)$ of linear forms and returns linear
+combinations of them. The least such $r$ is the tensor rank $\R(T_\varphi)$ of
+the coefficient tensor $T_\varphi\in K^{p}\otimes K^{q}\otimes K^{s}$. For
+general matrix multiplication such an algorithm can be applied recursively to
+blocks. For the structured products below this is not immediate: the blocks
+of a symmetric or skew-symmetric matrix are transposes of each other, and
+linear combinations of the blocks of a triangular matrix are no longer
+triangular. We study the ranks of the small tensors themselves.
 
 For products in which the factors are structured (triangular, symmetric,
 skew-symmetric) the map has fewer inputs and outputs than general matrix
@@ -118,10 +120,12 @@ $i\le k$, with both factors upper triangular, that is, multiplication in the
 algebra of upper triangular matrices.
 \end{definition}
 
-For symmetric $B$ we have $X(a)X(b)^{\mathsf T}=AB$, so $\st_n$ is the upper
-triangle of the product of two symmetric matrices. This is a bilinear map in
-two independent matrices; it is different from squaring a single symmetric
-matrix (a quadratic map) and from the Jordan product $AB+BA$. Every entry of
+Write $A=X(a)$ and $B=X(b)$. For symmetric $B$ we have $AB^{\mathsf T}=AB$,
+so $\st_n$ is the upper triangle of the product of two symmetric matrices.
+This is a bilinear map in two independent matrices; it is different from
+squaring a single symmetric matrix (a quadratic map) and from the Jordan
+product $AB+BA$. Since $\st_n$ is a restriction of $n\times n$ matrix
+multiplication, $\R(\st_n)\le\R(\langle n,n,n\rangle)$. Every entry of
 these tensors is $0$ or $\pm1$, and the naive algorithm uses one product per
 nonzero entry: $126$ for $\st_6$ and $\wt_6$, $90$ for $\kt_6$, and
 $\binom{8}{3}=56$ for $\ut_6$ and $\uu_6$. We use the packed orders of the
@@ -133,20 +137,21 @@ flip-cpd generator~\cite{flipcpd}; \cref{sec:lean} gives them exactly.
 \centering
 \caption{Upper bounds on tensor rank. ``Previous'' is the published rank
 for $n=5$~\cite{KGP26} and the rank announced without scheme in~\cite{flipcpdpr}
-for $n=6$. Coefficients: the ring over which the scheme is exact.}
+for $n=6$. Coefficients: the ring or coefficient set over which the scheme is exact.}
 \label{tab:main}
+{\small
 \begin{tabular}{@{}llrrrll@{}}
 \toprule
 tensor & format & naive & previous & this work & coefficients & Lean theorem\\
 \midrule
 $\st_6$ & $21\times21\times21$ & 126 & 63 ($\QQ$) & \textbf{56} & $\ZZ[1/2]$ & \lean{st6\_rank\_le\_56}\\
 $\wt_6$ & $21\times21\times21$ & 126 & 77 ($\QQ$) & \textbf{68} & $\ZZ[1/14]$ & \lean{wt6\_rank\_le\_68}\\
-$\kt_6$ & $15\times15\times21$ & 90 & -- & \textbf{57} & $\ZZ$ & \lean{kt6\_rank\_le\_57}\\
+$\kt_6$ & $15\times15\times21$ & 90 & --- & \textbf{57} & $\ZZ$ & \lean{kt6\_rank\_le\_57}\\
 $\ut_6$ & $21\times21\times21$ & 56 & 50 ($\ZZ$) & \textbf{49} & $\{-1,0,1\}$ & \lean{ut6\_rank\_le\_49}\\
 $\uu_6$ & $21\times21\times21$ & 56 & 51 ($\ZZ$) & \textbf{50} & $\{-1,0,1\}$ & \lean{uu6\_rank\_le\_50}\\
 $\wt_5$ & $15\times15\times15$ & 75 & 44 ($\ZZ$), 40 ($\QQ$) & \textbf{41} & $\{-1,0,1\}$ & \lean{wt5\_rank\_le\_41}\\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \end{table}
 
 \begin{theorem}\label{thm:main}
@@ -157,10 +162,10 @@ others),
 \R(\st_6)\le 56,\quad \R(\wt_6)\le 68,\quad \R(\kt_6)\le 57,\quad
 \R(\ut_6)\le 49,\quad \R(\uu_6)\le 50,\quad \R(\wt_5)\le 41 .
 \]
-The $\st_6$ scheme is exact over $\ZZ[1/2]$ (denominators are powers of two,
-at most $128$), the $\wt_6$ scheme over $\ZZ[1/14]$ (denominators divide
-$2^9\cdot 7^2$), the $\kt_6$ scheme over $\ZZ$, and the other three use only
-coefficients $-1,0,1$.
+The $\st_6$ scheme is exact over $\ZZ[1/2]$ (the denominators of the entries
+of its factors are powers of two, at most $2^7$), the $\wt_6$ scheme over
+$\ZZ[1/14]$ (entry denominators divide $2^9\cdot 7^2$), the $\kt_6$ scheme
+over $\ZZ$, and the other three use only coefficients $-1,0,1$.
 \end{theorem}
 
 \begin{proof}
@@ -177,29 +182,42 @@ The catalogued rational ranks of $\st_n$ for $n=2,3,4,5$ are $4,10,20,35$,
 which equal $\binom{n+2}{3}=\binom{n}{3}+n^2$~\cite{KGP26}. Our $\st_6$ scheme
 has $56=\binom{8}{3}$ products. In our searches the flip graph over $\FF_3$
 reached $\binom{n+2}{3}$ within seconds for $n=3,4,5$ (three runs of $30$\,s
-each, starting from the naive scheme) and never went below it, For $n=6$ it
+each, starting from the naive scheme) and never went below it. For $n=6$ it
 reached $56$ in $7$ of $16$ runs started from a rank-$67$ scheme (first after
 $78$ to $186$\,s on an RTX~4090) and never went below $56$ in $22$ runs ($16$
 from the rank-$67$ scheme, $6$ of $600$\,s from a rank-$56$ scheme). This is
 evidence about the search, not about the rank.
 
+The pattern cannot persist for all $n$: $\R(\st_n)\le\R(\langle
+n,n,n\rangle)=O(n^{\log_2 7})$, while $\tbinom{n+2}{3}$ grows like $n^3/6$;
+Strassen's algorithm alone gives $\R(\st_{2^{14}})\le 7^{14}<\tbinom{2^{14}+2}{3}$.
+
 \begin{conjecture}
-Is $\R(\st_n)=\binom{n+2}{3}$ over $\QQ$? Is there a uniform construction of
-a bilinear algorithm with $\binom{n+2}{3}$ products for every $n$?
+Is $\R(\st_6)=56$ over $\QQ$? For which $n$ does
+$\R(\st_n)=\tbinom{n+2}{3}$ hold? Is there a uniform construction of a bilinear
+algorithm with $\tbinom{n+2}{3}$ products for every $n$?
 \end{conjecture}
 
 \section{Method}
 
-\emph{Search.} We start from the naive scheme, or from a lower-rank scheme
-over a smaller ring, and run the flip graph of Kauers and
-Moosbauer~\cite{KM23} with reductions and plus transitions~\cite{AIH24} on
-thousands of independent random walks on an NVIDIA RTX~4090 (and an
-RTX~4070~Ti for short runs), over $\FF_2$, $\FF_3$, or directly over the
-signed ternary set $\{-1,0,1\}$ with exact integer arithmetic. Walks that
-stall restart from a pool of the best schemes found. Ternary schemes are
-exact over $\ZZ$ by construction; $\FF_3$ schemes ($\st_6$, $\wt_6$, $\kt_6$)
-are lifted $3$-adically by Hensel lifting and turned into rational schemes by
-rational reconstruction, as in~\cite{KGP26}.
+\emph{Search.} We run the flip graph of Kauers and Moosbauer~\cite{KM23} with
+reductions and plus transitions~\cite{AIH24} on thousands of independent
+random walks on an NVIDIA RTX~4090 (and an RTX~4070~Ti for short runs). Walks
+that stall restart from a pool of the best schemes found. The coefficients are
+taken in $\FF_2$, in $\FF_3$, or directly in $\{-1,0,1\}$ with exact integer
+arithmetic (a scheme found this way is exact over $\ZZ$). The six results
+were obtained as follows.
+\begin{itemize}[nosep]
+\item $\ut_6$, $\uu_6$: search over $\FF_2$ from the naive scheme; the
+  $\FF_2$ schemes of the final rank are lifted to schemes with coefficients
+  in $\{-1,0,1\}$ that are exact over $\ZZ$.
+\item $\st_6$, $\wt_6$, $\kt_6$: search over $\{-1,0,1\}$ from the naive
+  scheme, then over $\FF_3$ starting from the best of these schemes read
+  modulo~$3$; the $\FF_3$ schemes are lifted $3$-adically by Hensel lifting and
+  turned into rational schemes by rational reconstruction, as
+  in~\cite{KGP26}.
+\item $\wt_5$: search over $\{-1,0,1\}$ from the naive scheme.
+\end{itemize}
 
 \emph{Independent check.} A separate program builds each tensor from the
 matrix definition (no code shared with the search) and expands every scheme in
@@ -209,12 +227,13 @@ tensors are the catalogued ones, and it rejects corrupted copies.
 
 \section{Lower bounds}\label{sec:lower}
 
-The flattening of any of these tensors to its output mode has rank $n(n+1)/2$,
-so $\R\ge 21$ at $n=6$. Koszul--Young flattenings~\cite{LO15} do better. For
-a tensor $T\in A\otimes B\otimes C$, a linear projection $A\to K^{2p+1}$ and
-$T_A^{\wedge p}\colon \Lambda^p K^{2p+1}\otimes B^{*}\to \Lambda^{p+1}
-K^{2p+1}\otimes C$, one has $\BR(T)\ge \operatorname{rank}
-T_A^{\wedge p}/\binom{2p}{p}$. We computed these ranks with random integer
+At $n=6$ over $\QQ$ the flattening of each of these tensors to its output mode
+has rank $21$, so $\R\ge 21$. Koszul--Young flattenings~\cite{LO15} do better.
+For a tensor $T\in A\otimes B\otimes C$, a linear projection $A\to K^{2p+1}$
+turns $T$ into a tensor $T'\in K^{2p+1}\otimes B\otimes C$ with
+$\BR(T')\le\BR(T)$, and $T'$ induces a linear map $T_A^{\wedge
+p}\colon\Lambda^p K^{2p+1}\otimes B^{*}\to\Lambda^{p+1}K^{2p+1}\otimes C$;
+then $\BR(T)\ge\operatorname{rank}T_A^{\wedge p}/\tbinom{2p}{p}$. We computed these ranks with random integer
 projections, modulo the prime $4294967291$ (a rank modulo a prime is at most
 the rank over $\QQ$, so the bound stays valid), for $p$ up to the size limit
 $\binom{2p+1}{p}\max(\dim B,\dim C)\le 3000$, every choice of the mode $A$,
@@ -225,14 +244,15 @@ of~\cite{LO15}.
 \begin{table}[ht]
 \centering
 \caption{Lower bounds on border rank over $\mathbb{C}$ (hence on rank over
-$\QQ$) from Koszul--Young flattenings, against our upper bounds.}
+$\QQ$) from Koszul--Young flattenings, against the best known upper bounds
+(\cite{KGP26} for $n=5$, over $\QQ$; this work for $n=6$).}
 \label{tab:lower}
 \begin{tabular}{@{}lrrrrrrrr@{}}
 \toprule
-& $\st_5$ & $\wt_5$ & $\ut_5$ & $\kt_5$ & $\st_6$ & $\wt_6$ & $\ut_6$, $\uu_6$ & $\kt_6$\\
+& $\st_5$ & $\wt_5$ & $\ut_5$, $\uu_5$ & $\kt_5$ & $\st_6$ & $\wt_6$ & $\ut_6$, $\uu_6$ & $\kt_6$\\
 \midrule
 lower bound & 24 & 24 & 21 & 17 & 35 & 35 & 30 & 26\\
-upper bound & 35 & 40 & 32 & 30 & 56 & 68 & 49, 50 & 57\\
+upper bound & 35 & 40 & 32, 32 & 30 & 56 & 68 & 49, 50 & 57\\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -264,11 +284,15 @@ i(2n-i-1)/2+k$ of the upper triangle, and the coefficient tensor
 (r,c,q)$ is the coefficient of $p_q$ in $X(p)_{rc}$. A lemma checks that
 \lean{pk} enumerates the upper triangle without repetition. A scheme is a list
 of terms $\langle c,u,v,w\rangle$ with integer $c$ and sparse integer vectors
-$u,v,w$; for a rational scheme every factor is scaled by the least common
-denominator of its entries, $c$ absorbs the scales, and $D$ is their common
-denominator. The proposition \lean{IsScheme} states that all indices are in
-range and that $\sum c\,u\otimes v\otimes w=D\cdot T$ entry by entry; then
-$T=\sum (c/D)\,u\otimes v\otimes w$ over $\QQ$. For $\st_6$, $D=256$.
+$u,v,w$. A rational term $u_\rho\otimes v_\rho\otimes w_\rho$ becomes integral
+as follows: let $d_{u,\rho},d_{v,\rho},d_{w,\rho}$ be the least common
+denominators of the entries of the three factors, $d_\rho=d_{u,\rho}d_{v,\rho}
+d_{w,\rho}$, $D=\operatorname{lcm}_\rho d_\rho$ and $c_\rho=D/d_\rho$; the
+term is stored as $c_\rho\cdot(d_{u,\rho}u_\rho)\otimes(d_{v,\rho}v_\rho)
+\otimes(d_{w,\rho}w_\rho)$. The proposition \lean{IsScheme} states that all
+indices are in range and that $\sum c\,u\otimes v\otimes w=D\cdot T$ entry by
+entry; then $T=\sum (c/D)\,u\otimes v\otimes w$ over $\QQ$. For $\st_6$,
+$D=2^8$; for $\wt_6$, $D=2^{12}\cdot 7^2$; for the other four, $D=1$.
 
 Each theorem of \cref{tab:main} has the form
 \begin{center}
@@ -278,22 +302,30 @@ Each theorem of \cref{tab:main} has the form
 and is proved by exhibiting the list; the kernel evaluates every entry by
 \lean{decide}, one lemma per output coordinate. No \lean{native\_decide}, no
 \lean{sorry}; \lean{\#print axioms} reports only the standard axioms
-\lean{propext} and \lean{Quot.sound}. Changing a single coefficient of the
-$\st_6$ scheme makes the kernel reject the lemmas of the two affected output
-coordinates. Checking all six schemes takes about $4.5$ minutes on one core
-with at most $1.4$\,GB of memory per module. The
-scheme modules are generated from the scheme files by our search code
-(\code{fmm emit-lean}); only the term list enters a statement, so the trusted
-part is \code{Basic.lean} and the Lean kernel.
+\lean{propext} and \lean{Quot.sound}. In a mutation check, changing one
+coefficient of one term of the $\st_6$ scheme (from $32$ to $33$) made the
+kernel reject the lemmas of the two output coordinates that this term
+affects. Checking all six schemes takes about $4.5$ minutes on one core with
+at most $1.4$\,GB of memory per module. The scheme modules are generated from
+the scheme files by our search code (\code{fmm emit-lean}). The generated term
+list enters only the proof, as the witness of the existential; the statement
+depends only on \code{Basic.lean}, so the trusted part is \code{Basic.lean}
+and the Lean kernel.
 
 \section{Data and reproduction}
 
-The folder of this paper in the repository contains the six scheme files
-(\code{data/}), and the Lean library is in \code{lean/StructuredMM}; \code{lake
-build} checks all proofs. The search code, the independent checker, the
-Koszul--Young computation and the run records are in
-\url{https://github.com/hipotures/rad} (directory
-\code{matrix-multiplication-flip-graph}).
+The paper, the six scheme files and the Lean library are in the repository
+\begin{center}
+\url{https://github.com/hipotures/conjectures}
+\end{center}
+(folders \code{results/structured-matrix-products-n6} and
+\code{lean/StructuredMM}); \code{lake build} checks all proofs. The search
+code, the independent checker, the Lean generator, the Koszul--Young
+computation and the run records are in
+\begin{center}
+\url{https://github.com/hipotures/rad}
+\end{center}
+(folder \code{matrix-multiplication-flip-graph}).
 
 \begin{thebibliography}{99}
 
