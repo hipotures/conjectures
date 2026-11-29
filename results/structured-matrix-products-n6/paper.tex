@@ -17,7 +17,7 @@
 \newtheorem{lemma}[theorem]{Lemma}
 \newtheorem{corollary}[theorem]{Corollary}
 \newtheorem{proposition}[theorem]{Proposition}
-\newtheorem{conjecture}[theorem]{Question}
+\newtheorem{question}[theorem]{Question}
 \theoremstyle{definition}
 \newtheorem{definition}[theorem]{Definition}
 \theoremstyle{remark}
@@ -46,7 +46,7 @@
 \subjclass[2020]{68Q17, 15A69, 68W30, 68V15}
 \keywords{bilinear complexity, tensor rank, structured matrix multiplication, symmetric matrices, flip graphs, Hensel lifting, Lean 4}
 
-\date{29 November 2026 (draft)}
+\date{29 November 2026}
 
 \begin{document}
 
@@ -193,11 +193,11 @@ The pattern cannot persist for all $n$: $\R(\st_n)\le\R(\langle
 n,n,n\rangle)=O(n^{\log_2 7})$, while $\tbinom{n+2}{3}$ grows like $n^3/6$;
 Strassen's algorithm alone gives $\R(\st_{2^{14}})\le 7^{14}<\tbinom{2^{14}+2}{3}$.
 
-\begin{conjecture}
+\begin{question}
 Is $\R(\st_6)=56$ over $\QQ$? For which $n$ does
 $\R(\st_n)=\tbinom{n+2}{3}$ hold? Is there a uniform construction of a bilinear
 algorithm with $\tbinom{n+2}{3}$ products for every $n$?
-\end{conjecture}
+\end{question}
 
 \section{Method}
 
@@ -235,7 +235,7 @@ turns $T$ into a tensor $T'\in K^{2p+1}\otimes B\otimes C$ with
 $\BR(T')\le\BR(T)$, and $T'$ induces a linear map $T_A^{\wedge
 p}\colon\Lambda^p K^{2p+1}\otimes B^{*}\to\Lambda^{p+1}K^{2p+1}\otimes C$;
 then $\BR(T)\ge\operatorname{rank}T_A^{\wedge p}/\tbinom{2p}{p}$. We computed these ranks with random integer
-projections, modulo the prime $4294967291$ (a rank modulo a prime is at most
+projections, modulo the prime $q=4294967291$ (a rank modulo a prime is at most
 the rank over $\QQ$, so the bound stays valid), for $p$ up to the size limit
 $\binom{2p+1}{p}\max(\dim B,\dim C)\le 3000$, every choice of the mode $A$,
 and two projections per $p$. The method recovers $\BR\ge 6$ and $15$ for
@@ -268,7 +268,7 @@ $2\min(\dim B,\dim C)=42$ for $\st_6$, so this method cannot decide whether
 $56$ is optimal.
 
 The lower bounds are computer-assisted and are not formalized: they rely on
-our implementation of the flattening and of Gaussian elimination modulo $p$.
+our implementation of the flattening and of Gaussian elimination modulo $q$.
 
 \section{Lean certificates}\label{sec:lean}
 
@@ -293,7 +293,7 @@ d_{w,\rho}$, $D=\operatorname{lcm}_\rho d_\rho$ and $c_\rho=D/d_\rho$; the
 term is stored as $c_\rho\cdot(d_{u,\rho}u_\rho)\otimes(d_{v,\rho}v_\rho)
 \otimes(d_{w,\rho}w_\rho)$. The proposition \lean{IsScheme} states that all
 indices are in range and that $\sum c\,u\otimes v\otimes w=D\cdot T$ entry by
-entry; then $T=\sum (c/D)\,u\otimes v\otimes w$ over $\QQ$. For $\st_6$,
+entry; then $T=\sum (c/D)\,u\otimes v\otimes w$ over $\ZZ[1/D]$, and hence over every commutative ring in which $D$ is invertible. For $\st_6$,
 $D=2^8$; for $\wt_6$, $D=2^{12}\cdot 7^2$; for the other four, $D=1$.
 
 Each theorem of \cref{tab:main} has the form
