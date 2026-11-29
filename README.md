@@ -19,6 +19,7 @@ it is proved by the Lean kernel is stated by its category (below).
 | [Erdős–Gyárfás](#erdősgyárfás-conjecture) | [Cycles of length 4, 8, 16 and 32 in censuses of cubic graphs](results/cubic-census-power-of-two-cycles/) | preprint, v1.2.0 | C | [PDF](results/cubic-census-power-of-two-cycles/paper.pdf) · [TeX](results/cubic-census-power-of-two-cycles/paper.tex) · [C++](results/cubic-census-power-of-two-cycles/src) · [Python](results/cubic-census-power-of-two-cycles/check_witnesses.py) · [Data](results/cubic-census-power-of-two-cycles/data) |
 | [Erdős–Gyárfás](#erdősgyárfás-conjecture) | [The smallest Tutte–Coxeter lifts without cycles of length 32](results/tutte-coxeter-lifts-without-32-cycles/) | preprint, v1.2.0 | B | [PDF](results/tutte-coxeter-lifts-without-32-cycles/paper.pdf) · [TeX](results/tutte-coxeter-lifts-without-32-cycles/paper.tex) · [Lean](lean/ErdosGyarfas/TutteCoxeter.lean) · [Python](results/tutte-coxeter-lifts-without-32-cycles/encode.py) · [Data](results/tutte-coxeter-lifts-without-32-cycles/data) |
 | [Structured matrix multiplication](#structured-matrix-multiplication) | [Bilinear algorithms for structured 6×6 matrix products, with Lean certificates](results/structured-matrix-products-n6/) | preprint, v1.3.0 | A (upper bounds) | [PDF](results/structured-matrix-products-n6/paper.pdf) · [TeX](results/structured-matrix-products-n6/paper.tex) · [Lean](lean/StructuredMM) · [Rust/CUDA](results/structured-matrix-products-n6/src) · [Data](results/structured-matrix-products-n6/data) |
+| [Octonion multiplication](#octonion-multiplication) | [An explicit rank-25 algorithm for octonion multiplication, with a Lean certificate](results/octonion-multiplication-rank-25/) | preprint | A | [PDF](results/octonion-multiplication-rank-25/paper.pdf) · [TeX](results/octonion-multiplication-rank-25/paper.tex) · [Lean](lean/OctonionMM) · [Rust/CUDA](results/octonion-multiplication-rank-25/src) · [Data](results/octonion-multiplication-rank-25/data) |
 
 **Categories.** **A**: every claim is proved by the Lean kernel; no external
 computation is trusted. **B**: computer-assisted; Lean proves the reductions
@@ -176,6 +177,35 @@ Koszul–Young flattenings give lower bounds 26–36 (not formalized).
 
 </td>
 </tr>
+<tr>
+<td width="42%" valign="top"><a href="results/octonion-multiplication-rank-25/paper.pdf"><img src="assets/octonion-multiplication-rank-25/page1.png" alt="First page of the paper"></a></td>
+<td valign="top">
+
+### [An explicit rank-25 algorithm for octonion multiplication, with a Lean certificate](results/octonion-multiplication-rank-25/paper.pdf)
+
+Octonion multiplication · category A · 5 pages · preprint
+
+The product of two octonions needs at most **25** real multiplications with an
+explicit algorithm whose coefficients are 0, ±½, ±1, ±2; it is exact over
+ℤ[1/2], so it works over ℝ, ℂ and every commutative ring in which 2 is
+invertible. Jain (2026) proved 18 ≤ R(T_O) ≤ 25 over ℝ, but the rank-25
+decomposition there is known only to exist near a numerical one; the best
+explicit algorithm used 30. Also: **30** with coefficients 0, ±1 over every
+commutative ring, and **21** over F₃.
+
+The schemes were found by flip-graph search on a GPU over {−1, 0, 1} and F₃
+with 3-adic Hensel lifting. Each bound is a theorem of the Lean kernel, with
+the octonion product defined by Cayley–Dickson doubling.
+
+[PDF](results/octonion-multiplication-rank-25/paper.pdf) ·
+[TeX](results/octonion-multiplication-rank-25/paper.tex) ·
+[how it is checked](results/octonion-multiplication-rank-25/README.md) ·
+[Lean](lean/OctonionMM) ·
+[Rust/CUDA](results/octonion-multiplication-rank-25/src) ·
+[data](results/octonion-multiplication-rank-25/data)
+
+</td>
+</tr>
 </table>
 
 ### Visual highlights: small graphs without power-of-two cycles
@@ -309,6 +339,34 @@ and 2 of the paper. `page1.png`: `pdftoppm -r 110` of the first page.
 </tr>
 </table>
 
+### Visual highlights: octonion multiplication
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="assets/octonion-multiplication-rank-25/bounds.svg" alt="Upper bounds for the rank of octonion multiplication"><br>
+Real multiplications for one octonion product: the naive count, the previous
+explicit algorithm, Jain's existence bound (outlined: not explicit) and this
+work, with the lower bound 18 over ℝ dashed.</td>
+<td width="50%" valign="top"><img src="assets/octonion-multiplication-rank-25/table.svg" alt="Octonion multiplication table"><br>
+The tensor: e_i e_j = ± e_k with k = i XOR j, as produced by Cayley–Dickson
+doubling, the definition used in the Lean proofs.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="assets/octonion-multiplication-rank-25/terms.svg" alt="Coefficients of the 25 products of the rank-25 scheme"><br>
+The 25 products of the rank-25 scheme: coefficients of the two factors and
+of the output, by value.</td>
+<td width="50%" valign="top">
+
+**How these images are made.** `fmm showcase-oct data/ assets/`
+([source](results/octonion-multiplication-rank-25/src)) reads the ranks and
+the terms from the scheme files in `data/` and builds the table by
+Cayley–Dickson doubling; previous bounds are those cited in the paper.
+`page1.png`: `pdftoppm -r 110` of the first page.
+
+</td>
+</tr>
+</table>
+
 ---
 
 ## Erdős–Gyárfás conjecture
@@ -364,12 +422,30 @@ Lower bounds (border rank, Koszul–Young flattenings, not formalized): st6, wt6
 
 ---
 
+## Octonion multiplication
+
+> **Problem.** What is the tensor rank (the least number of multiplications of
+> a bilinear algorithm) of octonion multiplication? Over ℝ it lies between 18
+> and 25 (Jain, arXiv:2608.16649, 2026); the rank-25 decomposition there is
+> known to exist but is not explicit.
+
+| Bound | Previous | Lean theorem | Notes |
+|---|---|---|---|
+| R(T_O)&nbsp;≤&nbsp;**25** over ℤ[1/2] | 25 over ℝ, not explicit (Jain); 30 explicit (Cariow–Cariowa) | `oct_rank_le_25` | coefficients 0, ±½, ±1, ±2 |
+| R(T_O)&nbsp;≤&nbsp;**30** over ℤ | 30 (Cariow–Cariowa) | `oct_rank_le_30` | coefficients 0, ±1; every commutative ring |
+| R(T_O)&nbsp;≤&nbsp;**21** over F₃ | — | `oct_rank_le_21_mod3` | split octonions; does not lift to ℤ₃ |
+
+Lower bounds: 18 over ℝ (Jain, formalized in Lean with Mathlib); over ℂ,
+Koszul–Young flattenings give only border rank ≥ 14 (not formalized).
+
+---
 ## Verification
 
 Every push runs [`verify.yml`](.github/workflows/verify.yml):
 
 1. **Kernel build.** `lake build` checks every proof (Lean 4.36.0, no Mathlib,
-   about a minute for `ErdosGyarfas`, about five more for `StructuredMM`).
+   about a minute for `ErdosGyarfas`, about five more for `StructuredMM`,
+   seconds for `OctonionMM`).
 2. **Axiom audit.** [`scripts/check_axioms.py`](scripts/check_axioms.py) runs
    `#print axioms` over [`lean/Audit.lean`](lean/Audit.lean) and accepts only
    `propext`, `Classical.choice`, `Quot.sound`.

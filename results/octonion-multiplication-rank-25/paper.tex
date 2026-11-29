@@ -1,0 +1,419 @@
+\pdfoutput=1
+\documentclass[11pt]{amsart}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=1.15in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage{orcidlink}
+\usepackage[capitalise,nameinlink]{cleveref}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{question}[theorem]{Question}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\leanus}{\textunderscore\allowbreak}
+\newcommand{\lean}[1]{{\ttfamily\let\_\leanus #1}}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\R}{\operatorname{R}}
+\newcommand{\BR}{\underline{\operatorname{R}}}
+\newcommand{\QQ}{\mathbb{Q}}
+\newcommand{\ZZ}{\mathbb{Z}}
+\newcommand{\RR}{\mathbb{R}}
+\newcommand{\CC}{\mathbb{C}}
+\newcommand{\FF}{\mathbb{F}}
+\newcommand{\OO}{\mathbb{O}}
+\newcommand{\TO}{T_{\OO}}
+
+\title[An explicit rank-25 algorithm for octonion multiplication]{An explicit rank-25 algorithm for octonion\\ multiplication, with a Lean certificate}
+
+\author[A. Marsza\l{}ek]{Andrzej Marsza\l{}ek\,\orcidlink{0009-0006-6148-2965}}
+\address{Independent Researcher}
+\urladdr{https://github.com/hipotures/conjectures}
+
+\subjclass[2020]{68Q17, 15A69, 17A75, 68V15}
+\keywords{octonions, bilinear complexity, tensor rank, flip graphs, Hensel lifting, Lean 4}
+
+\date{29 November 2026}
+
+\begin{document}
+
+\begin{abstract}
+The product of two octonions takes $64$ real multiplications when computed
+coordinatewise. Jain recently proved that the tensor rank of octonion
+multiplication over $\RR$ lies between $18$ and $25$; the upper bound asserts
+that an exact real decomposition of rank $25$ exists near a numerical one, but
+that decomposition is not known in closed form, and to our knowledge the best
+published explicit algorithm used $30$ multiplications. We give an explicit
+decomposition of rank $25$ whose coefficients lie in
+$\{0,\pm\tfrac12,\pm1,\pm2\}$. It is exact over $\ZZ[1/2]$, so it computes the
+product of the Cayley--Dickson algebra with $25$ non-scalar multiplications
+over every commutative ring in which $2$ is invertible, in particular the
+octonion product over $\RR$. We also give a rank-$30$ decomposition with
+coefficients in $\{-1,0,1\}$, valid over every commutative ring, and a
+rank-$21$ decomposition over $\FF_3$, where the algebra is split. The schemes
+were found by flip-graph search on a GPU over $\{-1,0,1\}$ and $\FF_3$ with
+$3$-adic Hensel lifting. Each of the three bounds rests on an integer identity
+checked by the Lean~4 kernel, with the product defined by Cayley--Dickson
+doubling.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+
+Let $K$ be a commutative ring. The tensor rank $\R_K(T)$ of a tensor
+$T\in K^p\otimes K^q\otimes K^s$ is the least $r$ such that
+$T=\sum_{\rho=1}^r u_\rho\otimes v_\rho\otimes w_\rho$ with $u_\rho\in K^p$,
+$v_\rho\in K^q$, $w_\rho\in K^s$. If $T$ is the coefficient tensor of a
+bilinear map $\varphi\colon K^p\times K^q\to K^s$, such a decomposition is a
+bilinear algorithm with $r$ multiplications: $\varphi(x,y)=\sum_\rho
+(u_\rho\cdot x)(v_\rho\cdot y)\,w_\rho$.
+
+For the octonions $\OO$, an $8$-dimensional non-associative algebra over
+$\RR$, the coordinatewise product uses $64$ multiplications. Cariow and
+Cariowa gave algorithms with $32$~\cite{CC12} and $30$~\cite{CC15}
+multiplications. The bound $2n-1=15$ for algebras without zero divisors
+(Fiduccia and Zalcstein~\cite{FZ77}, as applied in~\cite{Jai26}) was the best
+lower bound until Jain~\cite{Jai26} proved
+\mbox{$18\le\R_\RR(\TO)\le25$} in 2026. His lower bound is formalized in Lean.
+The upper bound comes from a numerical decomposition of rank $25$ and a
+Krawczyk certificate~\cite{Kra69}: the existence theorem is proved in Lean,
+and its inequalities are checked in exact rational arithmetic by scripts
+outside the kernel. The exact real decomposition lies within $10^{-6}$ of the
+numerical one; in Jain's words, its coordinates ``are not rational, and no
+closed form is displayed''.
+
+We give an explicit decomposition of rank $25$ with small dyadic
+coefficients (\cref{tab:scheme}). Each upper bound of \cref{thm:main} follows
+in one line from an integer identity checked by the Lean kernel; no external
+computation is needed for them.
+
+\section{The tensor}\label{sec:tensor}
+
+The Cayley--Dickson doubling of an algebra $A$
+with involution $a\mapsto\bar a$ is $A\oplus A$ with
+\[
+  (a,b)(c,d)=(ac-\bar d\,b,\ da+b\,\bar c),\qquad \overline{(a,b)}=(\bar a,-b).
+\]
+Starting from $K$ with the trivial involution and doubling three times gives
+$K^8$ with basis $e_0,\dots,e_7$; at each doubling of $K^{2^k}$, coordinate $i$ of
+the second copy becomes coordinate $2^k+i$. Then
+$e_0=1$, $e_ie_j=\pm e_{i\oplus j}$ ($\oplus$ is bitwise exclusive or),
+$e_i^2=-1$ for $i\ne0$, and the norm $N(x)=\sum_i x_i^2$ is multiplicative:
+$N(xy)=N(x)N(y)$. For $K=\RR$ this is the algebra of octonions~\cite{Baez02}.
+The multiplication table is the one used in~\cite{Jai26}.
+
+\begin{definition}
+$\TO\in\ZZ^8\otimes\ZZ^8\otimes\ZZ^8$ has entries $(\TO)_{ijk}$, the
+coefficient of $e_k$ in $e_ie_j$; it has $64$ nonzero entries, all $\pm1$.
+For a commutative ring $K$, $\R_K(\TO)$ is the rank of the image of $\TO$ in
+$K^8\otimes K^8\otimes K^8$.
+\end{definition}
+
+Over $\RR$ this is the tensor of octonion multiplication. Over $\CC$ and over
+$\FF_p$ for odd $p$ the same tensor describes the split octonion algebra: the
+norm form is nondegenerate and isotropic there (over $\FF_p$ every quadratic
+form in at least three variables is isotropic, by Chevalley--Warning; over
+$\FF_3$, $1+1+1=0$), and a composition algebra with isotropic norm is
+split~\cite{SV00}.
+
+\section{Results}
+
+\begin{theorem}\label{thm:main}
+\leavevmode
+\begin{enumerate}[nosep,label=\textup{(\alph*)}]
+\item $\R_{\ZZ[1/2]}(\TO)\le25$. Hence $\R_K(\TO)\le25$ for every commutative
+  ring $K$ in which $2$ is invertible, in particular for $K=\QQ,\RR,\CC$.
+\item $\R_\ZZ(\TO)\le30$, with all coefficients in $\{-1,0,1\}$. Hence
+  $\R_K(\TO)\le30$ for every commutative ring $K$.
+\item $\R_{\FF_3}(\TO)\le21$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Explicit schemes: integer terms whose sum is $2\TO$ for~(a), $\TO$ for~(b)
+and $\TO$ modulo $3$ for~(c). These identities are checked by the Lean
+kernel (\cref{sec:lean}) and independently by an exact rational checker that
+builds $\TO$ by Cayley--Dickson doubling; dividing by $2$ gives~(a), and the
+ring homomorphisms $\ZZ[1/2]\to K$ and $\ZZ\to K$ give the other cases. The
+scheme for~(a) is in \cref{tab:scheme}; the others are in the repository
+(\cref{sec:data}).
+\end{proof}
+
+Together with~\cite{Jai26}, \mbox{$18\le\R_\RR(\TO)\le25$}; the upper bound is
+now realized by an explicit rational algorithm. In the scheme of
+\cref{tab:scheme} the factors $u_\rho$ have entries in $\{0,\pm1\}$, the
+factors $v_\rho$ in $\{0,\pm1,\pm2\}$ (one entry $2$ and one $-2$), and the
+factors $w_\rho$ in $\{0,\pm\tfrac12,\pm1\}$; $295$ of the $600$ entries are
+nonzero. As an algorithm:
+\[
+  m_\rho=(u_\rho\cdot x)\,(v_\rho\cdot y)\quad(\rho=1,\dots,25),\qquad
+  (xy)_k=\tfrac12\sum_{\rho}(2w_\rho)_k\,m_\rho,
+\]
+so apart from the $25$ products only additions, doublings and one halving per
+output coordinate are needed. The scheme is not optimized for additions
+(about $240$ without common subexpressions, against $56$ for the naive
+method). For~(b) we do not know whether the algorithm of~\cite{CC15} uses only
+the coefficients $0,\pm1$. The $\FF_3$ scheme of~(c) has no lift even modulo
+$9$ (\cref{sec:method}); we do not know whether $\R_\QQ(\TO)<25$.
+
+\begin{table}[tp]
+\centering
+\caption{The rank-$25$ scheme over $\ZZ[1/2]$: $\TO=\sum_\rho u_\rho\otimes
+v_\rho\otimes w_\rho$, coordinates $0,\dots,7$ from left to right,
+$\bar1=-1$, $\bar2=-2$. The last column lists $2w_\rho$.}
+\label{tab:scheme}
+\small
+\begin{tabular}{@{}r@{\quad}c@{\quad}c@{\quad}c@{}}
+\toprule
+$\rho$ & $u_\rho$ & $v_\rho$ & $2w_\rho$\\
+\midrule
+1 & $1\,\bar{1}\,1\,1\;\;\bar{1}\,\bar{1}\,1\,1$ & $1\,1\,\bar{1}\,\bar{1}\;\;\bar{1}\,0\,\bar{1}\,0$ & $0\,0\,0\,0\;\;\bar{1}\,0\,\bar{1}\,0$\\
+2 & $1\,\bar{1}\,\bar{1}\,\bar{1}\;\;\bar{1}\,\bar{1}\,\bar{1}\,\bar{1}$ & $0\,0\,1\,1\;\;0\,\bar{1}\,1\,0$ & $0\,0\,0\,0\;\;\bar{1}\,0\,1\,0$\\
+3 & $1\,0\,0\,0\;\;0\,1\,0\,0$ & $1\,1\,0\,0\;\;0\,0\,\bar{1}\,\bar{1}$ & $0\,0\,0\,2\;\;0\,0\,0\,\bar{2}$\\
+4 & $0\,0\,0\,1\;\;\bar{1}\,0\,0\,0$ & $1\,1\,0\,0\;\;\bar{1}\,\bar{1}\,0\,0$ & $\bar{1}\,1\,1\,\bar{1}\;\;1\,1\,1\,\bar{1}$\\
+5 & $0\,0\,1\,0\;\;1\,1\,1\,0$ & $1\,0\,0\,1\;\;0\,\bar{1}\,1\,0$ & $0\,0\,2\,\bar{2}\;\;0\,0\,2\,\bar{2}$\\
+6 & $1\,\bar{1}\,\bar{1}\,1\;\;1\,1\,\bar{1}\,1$ & $1\,0\,0\,\bar{1}\;\;0\,0\,\bar{1}\,\bar{1}$ & $0\,\bar{1}\,0\,\bar{1}\;\;0\,0\,0\,0$\\
+7 & $0\,0\,0\,0\;\;0\,1\,1\,0$ & $1\,1\,0\,0\;\;1\,\bar{1}\,0\,0$ & $0\,0\,\bar{2}\,0\;\;0\,0\,0\,2$\\
+8 & $1\,1\,1\,\bar{1}\;\;\bar{1}\,1\,\bar{1}\,1$ & $1\,1\,0\,0\;\;0\,1\,\bar{1}\,0$ & $0\,0\,0\,0\;\;0\,1\,0\,1$\\
+9 & $0\,0\,1\,0\;\;0\,0\,0\,\bar{1}$ & $1\,0\,0\,\bar{1}\;\;\bar{1}\,0\,0\,\bar{1}$ & $\bar{2}\,\bar{2}\,0\,0\;\;0\,0\,0\,0$\\
+10 & $1\,\bar{1}\,1\,\bar{1}\;\;1\,1\,1\,\bar{1}$ & $0\,1\,0\,\bar{1}\;\;\bar{1}\,1\,\bar{1}\,\bar{1}$ & $0\,1\,0\,\bar{1}\;\;0\,0\,0\,0$\\
+11 & $1\,1\,\bar{1}\,\bar{1}\;\;1\,\bar{1}\,1\,1$ & $0\,1\,0\,\bar{1}\;\;0\,0\,0\,0$ & $\bar{1}\,0\,1\,0\;\;0\,0\,0\,0$\\
+12 & $0\,0\,1\,0\;\;0\,0\,0\,1$ & $1\,0\,\bar{1}\,0\;\;\bar{1}\,0\,\bar{1}\,0$ & $0\,0\,0\,0\;\;2\,\bar{2}\,0\,0$\\
+13 & $0\,0\,0\,1\;\;1\,0\,0\,0$ & $1\,0\,0\,0\;\;0\,0\,0\,0$ & $\bar{2}\,2\,\bar{2}\,2\;\;2\,2\,\bar{2}\,2$\\
+14 & $1\,1\,\bar{1}\,1\;\;\bar{1}\,1\,1\,\bar{1}$ & $0\,0\,0\,0\;\;1\,0\,1\,0$ & $0\,0\,0\,0\;\;0\,1\,0\,\bar{1}$\\
+15 & $0\,0\,1\,0\;\;0\,1\,0\,0$ & $1\,\bar{1}\,0\,0\;\;\bar{1}\,\bar{1}\,0\,0$ & $0\,0\,2\,2\;\;\bar{2}\,2\,0\,0$\\
+16 & $0\,0\,1\,0\;\;0\,0\,0\,0$ & $0\,0\,1\,\bar{1}\;\;0\,0\,\bar{1}\,1$ & $\bar{2}\,0\,\bar{2}\,0\;\;0\,\bar{2}\,0\,2$\\
+17 & $1\,1\,1\,1\;\;1\,\bar{1}\,\bar{1}\,\bar{1}$ & $1\,0\,0\,\bar{1}\;\;\bar{1}\,1\,0\,0$ & $1\,0\,1\,0\;\;0\,0\,0\,0$\\
+18 & $0\,0\,1\,1\;\;0\,1\,0\,\bar{1}$ & $1\,\bar{1}\,0\,0\;\;\bar{1}\,\bar{1}\,0\,0$ & $1\,1\,\bar{1}\,\bar{1}\;\;1\,\bar{1}\,\bar{1}\,\bar{1}$\\
+19 & $0\,1\,0\,\bar{1}\;\;0\,0\,0\,0$ & $0\,0\,1\,1\;\;0\,0\,1\,1$ & $0\,0\,0\,2\;\;0\,0\,2\,0$\\
+20 & $0\,0\,1\,0\;\;0\,1\,0\,0$ & $1\,\bar{1}\,\bar{1}\,1\;\;\bar{1}\,\bar{1}\,1\,\bar{1}$ & $0\,0\,\bar{2}\,0\;\;0\,0\,0\,2$\\
+21 & $0\,0\,1\,0\;\;0\,0\,1\,0$ & $0\,0\,0\,1\;\;0\,0\,1\,0$ & $\bar{2}\,2\,\bar{2}\,2\;\;\bar{2}\,\bar{2}\,\bar{2}\,2$\\
+22 & $1\,0\,0\,1\;\;0\,0\,0\,0$ & $1\,1\,0\,0\;\;1\,\bar{1}\,0\,0$ & $1\,1\,1\,\bar{1}\;\;1\,\bar{1}\,\bar{1}\,1$\\
+23 & $1\,0\,0\,0\;\;0\,\bar{1}\,0\,0$ & $1\,1\,\bar{1}\,\bar{1}\;\;0\,0\,0\,0$ & $0\,0\,\bar{2}\,0\;\;0\,0\,2\,0$\\
+24 & $0\,0\,0\,1\;\;0\,0\,0\,0$ & $2\,0\,1\,1\;\;0\,\bar{2}\,1\,1$ & $0\,\bar{2}\,0\,2\;\;\bar{2}\,0\,2\,0$\\
+25 & $0\,1\,0\,0\;\;0\,0\,\bar{1}\,0$ & $1\,1\,0\,0\;\;\bar{1}\,1\,0\,0$ & $\bar{1}\,1\,\bar{1}\,\bar{1}\;\;\bar{1}\,\bar{1}\,\bar{1}\,\bar{1}$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Method}\label{sec:method}
+
+\emph{Search.} We run the flip graph of Kauers and Moosbauer~\cite{KM23} with
+reductions and plus transitions~\cite{AIH24} on thousands of independent
+random walks on a GPU (NVIDIA RTX~4070~Ti, and RTX~4090 for the search below
+rank~$25$). Walks that stall can restart from a pool of the best schemes
+found. Coefficients are taken in $\{-1,0,1\}$ with exact integer arithmetic,
+or in $\FF_3$. We did not search over $\FF_2$: reduction modulo~$2$ removes
+all signs, turning $\TO$ into the tensor of the commutative group algebra
+$\FF_2[(\ZZ/2)^3]$, and a $2$-adic lift cannot produce the denominator $2$
+that our rank-$25$ scheme has.
+
+\emph{Rank 30.} From the naive scheme, the search over $\{-1,0,1\}$ reaches
+rank~$30$ in two to three seconds and then stalls: about $6\cdot10^{10}$
+flips in runs at or starting from rank~$30$ (about $1.5\cdot10^{11}$ in all
+runs) produced no scheme of rank~$29$. This gives~(b).
+
+\emph{Rank 21 over $\FF_3$.} Starting from a rank-$30$ scheme read modulo~$3$,
+the search over $\FF_3$ reaches rank~$21$ in five seconds, which gives~(c).
+Several $\FF_3$ schemes of this descent do not lift: the schemes of ranks
+$21$ and $23$ have no lift even modulo $9$, and for ranks $22$ and $27$ our
+lifting path failed modulo $81$. At rank~$21$ the Jacobian of the equations
+($504$ unknowns, $512$ equations) has rank $433$ modulo~$3$.
+
+\emph{Rank 25 over $\ZZ[1/2]$.} We descend one or two ranks at a time, always
+starting from a scheme that does lift, and without pooling, which in our runs
+kept the walks among liftable schemes: $30\to28\to27\to\{26,25\}$. Each
+$\FF_3$ scheme found is lifted $3$-adically with its support fixed, and the
+lift is turned into a rational scheme by rational
+reconstruction~\cite{GG13}, as in~\cite{KGP26}; a rational scheme is kept
+only if it satisfies the equations exactly over $\QQ$. Six runs of $45$ to
+$60$ seconds (about five minutes on the RTX~4070~Ti) gave $472$ distinct exact
+rational schemes of rank~$25$. In each we scaled $u_\rho$ and $v_\rho$ to
+primitive integer vectors (absorbing the scalars into $w_\rho$);
+\cref{tab:scheme} shows one of them, chosen for its small coefficients
+(denominators at most $2$).
+
+\emph{Below 25.} Sixteen rank-$25$ schemes with different coefficient
+patterns were each used as a start for $120$ seconds of $\FF_3$ search on the
+RTX~4090 ($3.5\cdot10^{12}$ flips in total), with lifting enabled for every
+$\FF_3$ scheme of rank at most $24$. No $\FF_3$ scheme of rank at most $24$
+was encountered. This is a negative result for these starts and settings
+only.
+
+\emph{Independent check.} A separate program builds $\TO$ by
+Cayley--Dickson doubling (it shares no code with the search, which uses a
+sign table) and expands each scheme in exact rational arithmetic; for the
+$\FF_3$ scheme it compares modulo~$3$. Its test suite checks that the
+doubling gives the search's sign table and the norm identity on an integer
+example.
+
+\section{Lower bounds}\label{sec:lower}
+
+Over $\RR$ the best lower bound is $\R_\RR(\TO)\ge18$~\cite{Jai26}, which
+improves the bound $15$. Both arguments use that $\OO$ is a real division
+algebra; over $\CC$ the octonions have zero divisors and the arguments do not
+apply. Over $\CC$, Koszul--Young flattenings~\cite{LO15}, computed as in our
+companion paper~\cite{Mar26} (random integer projections, ranks modulo the
+prime $4294967291$), give border rank at least $14$, hence $\R_\CC(\TO)\ge14$.
+All flattening matrices have full rank, so $14$ is the limit of this method
+here. We have not computed lower bounds over $\FF_3$.
+
+\begin{question}
+Is $\R_\RR(\TO)=25$? Is there a rational scheme of rank $24$, or an integer
+scheme of rank below $30$? What is $\R_{\FF_3}(\TO)$?
+\end{question}
+
+\section{Lean certificates}\label{sec:lean}
+
+The library \lean{OctonionMM} in the repository uses only the Lean~4 core
+library~\cite{Lean4} (no Mathlib). Its file \code{Basic.lean} represents
+vectors as functions $\mathbb{N}\to\ZZ$ and defines the Cayley--Dickson
+product \lean{cdMul} of level $k$ by the doubling formula of
+\cref{sec:tensor}, the octonion product \lean{omul} (level $3$), the basis
+vectors and
+\[
+  \text{\lean{T}}\;\alpha\;\beta\;\gamma=(e_\alpha e_\beta)_\gamma .
+\]
+As a check that this is the octonion product, it proves by \lean{decide} that
+$N(xy)=N(x)N(y)$ for one pair of integer vectors, that
+$(e_1e_2)_3=-(e_2e_1)_3\ne0$ and that $((e_1e_2)e_4)_7=-(e_1(e_2e_4))_7\ne0$. A scheme is a list of terms $\langle
+c,u,v,w\rangle$ with integer $c$ and sparse integer vectors $u,v,w$. A
+rational term $u_\rho\otimes v_\rho\otimes w_\rho$ is stored as
+$c_\rho\cdot(d_{u,\rho}u_\rho)\otimes(d_{v,\rho}v_\rho)\otimes(d_{w,\rho}
+w_\rho)$, where $d_{u,\rho},d_{v,\rho},d_{w,\rho}$ are the least common
+denominators of the three factors, $d_\rho=d_{u,\rho}d_{v,\rho}d_{w,\rho}$,
+$D=\operatorname{lcm}_\rho d_\rho$ and $c_\rho=D/d_\rho$. The proposition
+\lean{IsScheme} states that all indices are in range and that $\sum
+c\,u\otimes v\otimes w=D\cdot\TO$ entry by entry; then $\TO=\sum
+(c/D)\,u\otimes v\otimes w$ over $\ZZ[1/D]$, and hence over every commutative
+ring in which $D$ is invertible. Here $D=2$ for~(a) and $D=1$ for~(b). The
+proposition \lean{IsSchemeMod} states instead that every entry of $\sum
+c\,u\otimes v\otimes w-\TO$ is divisible by $p$; for $p=3$ the terms read
+modulo $3$ decompose $\TO$ over $\FF_3$. The three theorems are
+\begin{flushleft}\footnotesize\ttfamily
+\hspace*{2em}theorem oct\_rank\_le\_25 :\\
+\hspace*{4em}$\exists$\,s : List Term, s.length = 25 $\wedge$ IsScheme 8 8 8 2 s\\
+\hspace*{2em}theorem oct\_rank\_le\_30 :\\
+\hspace*{4em}$\exists$\,s : List Term, s.length = 30 $\wedge$ IsScheme 8 8 8 1 s\\
+\hspace*{2em}theorem oct\_rank\_le\_21\_mod3 :\\
+\hspace*{4em}$\exists$\,s : List Term, s.length = 21 $\wedge$ IsSchemeMod 8 8 8 3 s
+\end{flushleft}
+Each is proved by exhibiting the list; the kernel evaluates every entry by
+\lean{decide +kernel}, one lemma per output coordinate (Lean \code{v4.36.0}). No \lean{native\_decide}, no
+\lean{sorry}; \lean{\#print axioms} reports only the standard axioms
+\lean{propext} and \lean{Quot.sound}. In a mutation check, changing the
+coefficient $c$ of the first term of the rank-$25$ scheme from $1$ to $3$
+made the kernel reject the lemmas of the two output coordinates ($4$ and $6$)
+that this term affects. Each scheme module is checked in about three seconds
+with $0.6$\,GB of memory. The modules are generated from the scheme files by
+our program (\code{fmm emit-lean}); the generated list enters only the proof,
+as the witness of the existential, so the trusted part is \code{Basic.lean},
+the three theorem statements above and the Lean kernel.
+
+\section{Data and reproduction}\label{sec:data}
+
+The data and code are in the repository
+\url{https://github.com/hipotures/conjectures}. The folder \code{results/octonion-multiplication-rank-25} holds this paper,
+the three scheme files (\code{data/}) and the source code (\code{src/}, Rust
+and CUDA): the search (\code{fmm gpu}), the independent checker
+(\code{fmm verify-struct}), the Lean generator (\code{fmm emit-lean}) and the
+Koszul--Young computation (\code{fmm koszul-bound}). The Lean library is
+\code{lean/OctonionMM} at the repository root; \code{lake build} in \code{lean}
+checks all proofs. Everything is in
+the public domain (CC0).
+
+\section*{Use of AI tools}
+This work was carried out with substantial assistance from AI systems, mainly
+Claude Opus~5.5 (Anthropic), used through the Claude Code environment. They
+were used to write and run the search, the checker and the Lean generator, and
+to write the text. AI systems are not authors of this paper. The author takes
+responsibility for the content and for the attribution of prior work.
+
+\begin{thebibliography}{99}
+
+\bibitem{AIH24}
+Y.~Arai, Y.~Ichikawa and K.~Hukushima,
+\emph{Adaptive flip graph algorithm for matrix multiplication},
+Proc.\ ISSAC 2024; arXiv:2312.16960.
+
+\bibitem{Baez02}
+J.~C.~Baez,
+\emph{The octonions},
+Bull.\ Amer.\ Math.\ Soc.\ (N.S.) \textbf{39} (2002), 145--205.
+
+\bibitem{CC12}
+A.~Cariow and G.~Cariowa,
+\emph{Algorithm for multiplying two octonions},
+Radioelectron.\ Commun.\ Syst.\ \textbf{55} (2012), 464--473.
+
+\bibitem{CC15}
+A.~Cariow and G.~Cariowa,
+\emph{An unified approach for developing rationalized algorithms for
+hypercomplex number multiplication},
+Przegl\k{a}d Elektrotechniczny \textbf{91} (2015), no.~2, 36--39.
+
+\bibitem{FZ77}
+C.~M.~Fiduccia and Y.~Zalcstein,
+\emph{Algebras having linear multiplicative complexities},
+J.\ Assoc.\ Comput.\ Mach.\ \textbf{24} (1977), 311--331.
+
+\bibitem{GG13}
+J.~von~zur~Gathen and J.~Gerhard,
+\emph{Modern Computer Algebra}, 3rd ed., Cambridge University Press, 2013.
+
+\bibitem{Jai26}
+H.~Jain,
+\emph{Bounds on the real tensor rank of octonion multiplication},
+arXiv:2608.16649 (2026); code at
+\url{https://github.com/hxrdxkxvxd/octonion-rank}.
+
+\bibitem{Kra69}
+R.~Krawczyk,
+\emph{Newton-Algorithmen zur Bestimmung von Nullstellen mit Fehlerschranken},
+Computing \textbf{4} (1969), 187--201.
+
+\bibitem{KM23}
+M.~Kauers and J.~Moosbauer,
+\emph{Flip graphs for matrix multiplication},
+Proc.\ ISSAC 2023, 381--388; arXiv:2212.01175.
+
+\bibitem{KGP26}
+K.~Khoruzhii, P.~Gel\ss{} and S.~Pokutta,
+\emph{Faster algorithms for structured matrix multiplication via flip graph
+search}, Proc.\ ISSAC 2026, 227--236, doi:10.1145/3815436.3815455;
+arXiv:2511.10786.
+
+\bibitem{LO15}
+J.~M.~Landsberg and G.~Ottaviani,
+\emph{New lower bounds for the border rank of matrix multiplication},
+Theory Comput.\ \textbf{11} (2015), 285--298.
+
+\bibitem{Mar26}
+A.~Marsza\l{}ek,
+\emph{Bilinear algorithms for structured $6\times6$ matrix products, with Lean
+certificates}, preprint (2026), doi:10.5281/zenodo.24662710.
+
+\bibitem{SV00}
+T.~A.~Springer and F.~D.~Veldkamp,
+\emph{Octonions, Jordan Algebras and Exceptional Groups}, Springer, 2000.
+
+\bibitem{Lean4}
+L.~de~Moura and S.~Ullrich,
+\emph{The Lean 4 theorem prover and programming language},
+CADE-28, LNCS 12699 (2021), 625--635.
+
+\end{thebibliography}
+
+\end{document}

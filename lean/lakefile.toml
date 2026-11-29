@@ -1,9 +1,12 @@
 name = "erdos_gyarfas"
 version = "1.0.0"
-defaultTargets = ["ErdosGyarfas", "StructuredMM"]
+defaultTargets = ["ErdosGyarfas", "StructuredMM", "OctonionMM"]
 
 [[lean_lib]]
 name = "ErdosGyarfas"
 
 [[lean_lib]]
 name = "StructuredMM"
+
+[[lean_lib]]
+name = "OctonionMM"
