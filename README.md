@@ -18,7 +18,7 @@ it is proved by the Lean kernel is stated by its category (below).
 | [Erdős–Gyárfás](#erdősgyárfás-conjecture) | [Cubic bipartite graphs on at most 88 vertices have a cycle of length 4, 8 or 16](results/cubic-bipartite-power-of-two-cycles/) | preprint, v1.2.0 | B | [PDF](results/cubic-bipartite-power-of-two-cycles/paper.pdf) · [TeX](results/cubic-bipartite-power-of-two-cycles/paper.tex) · [Lean](lean/ErdosGyarfas/CubicBipartite.lean) · [C++](results/cubic-bipartite-power-of-two-cycles/src) · [Python](results/cubic-bipartite-power-of-two-cycles/independent_check.py) · [Data](results/cubic-bipartite-power-of-two-cycles/data) |
 | [Erdős–Gyárfás](#erdősgyárfás-conjecture) | [Cycles of length 4, 8, 16 and 32 in censuses of cubic graphs](results/cubic-census-power-of-two-cycles/) | preprint, v1.2.0 | C | [PDF](results/cubic-census-power-of-two-cycles/paper.pdf) · [TeX](results/cubic-census-power-of-two-cycles/paper.tex) · [C++](results/cubic-census-power-of-two-cycles/src) · [Python](results/cubic-census-power-of-two-cycles/check_witnesses.py) · [Data](results/cubic-census-power-of-two-cycles/data) |
 | [Erdős–Gyárfás](#erdősgyárfás-conjecture) | [The smallest Tutte–Coxeter lifts without cycles of length 32](results/tutte-coxeter-lifts-without-32-cycles/) | preprint, v1.2.0 | B | [PDF](results/tutte-coxeter-lifts-without-32-cycles/paper.pdf) · [TeX](results/tutte-coxeter-lifts-without-32-cycles/paper.tex) · [Lean](lean/ErdosGyarfas/TutteCoxeter.lean) · [Python](results/tutte-coxeter-lifts-without-32-cycles/encode.py) · [Data](results/tutte-coxeter-lifts-without-32-cycles/data) |
-| [Structured matrix multiplication](#structured-matrix-multiplication) | [Bilinear algorithms for structured 6×6 matrix products, with Lean certificates](results/structured-matrix-products-n6/) | draft | A (upper bounds) | [PDF](results/structured-matrix-products-n6/paper.pdf) · [TeX](results/structured-matrix-products-n6/paper.tex) · [Lean](lean/StructuredMM) · [Data](results/structured-matrix-products-n6/data) |
+| [Structured matrix multiplication](#structured-matrix-multiplication) | [Bilinear algorithms for structured 6×6 matrix products, with Lean certificates](results/structured-matrix-products-n6/) | draft | A (upper bounds) | [PDF](results/structured-matrix-products-n6/paper.pdf) · [TeX](results/structured-matrix-products-n6/paper.tex) · [Lean](lean/StructuredMM) · [Rust/CUDA](results/structured-matrix-products-n6/src) · [Data](results/structured-matrix-products-n6/data) |
 
 **Categories.** **A**: every claim is proved by the Lean kernel; no external
 computation is trusted. **B**: computer-assisted; Lean proves the reductions
@@ -170,6 +170,7 @@ Koszul–Young flattenings give lower bounds 26–36 (not formalized).
 [TeX](results/structured-matrix-products-n6/paper.tex) ·
 [how it is checked](results/structured-matrix-products-n6/README.md) ·
 [Lean](lean/StructuredMM) ·
+[Rust/CUDA](results/structured-matrix-products-n6/src) ·
 [data](results/structured-matrix-products-n6/data)
 
 </td>
@@ -298,10 +299,9 @@ The 56 products of the st6 scheme: which entries of A and B enter each product,
 and which entries of AB use it, with their signs.</td>
 <td width="50%" valign="top">
 
-**How these images are made.** `fmm showcase-struct data/ assets/` (search
-code in [hipotures/rad](https://github.com/hipotures/rad),
-`matrix-multiplication-flip-graph`) reads the ranks and the st6 terms from the
-scheme files in `data/`; previous values and lower bounds are those of Tables 1
+**How these images are made.** `fmm showcase-struct data/ assets/`
+([source](results/structured-matrix-products-n6/src)) reads the ranks and the
+st6 terms from the scheme files in `data/`; previous values and lower bounds are those of Tables 1
 and 2 of the paper. `page1.png`: `pdftoppm -r 110` of the first page.
 
 </td>

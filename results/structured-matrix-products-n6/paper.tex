@@ -73,14 +73,15 @@ the symmetric and $\wt$ families and $26$--$30$ for the others at $n=6$.
 
 \section{Introduction}
 
-Let $K$ be a field. A bilinear algorithm for a bilinear map
+Let $K$ be a commutative ring (usually a field). A bilinear algorithm for a bilinear map
 $\varphi\colon K^{p}\times K^{q}\to K^{s}$ computes $r$ products
 $m_\rho=\ell_\rho(a)\,\ell'_\rho(b)$ of linear forms and returns linear
 combinations of them. The least such $r$ is the tensor rank $\R(T_\varphi)$ of
 the coefficient tensor $T_\varphi\in K^{p}\otimes K^{q}\otimes K^{s}$. For
 general matrix multiplication such an algorithm can be applied recursively to
-blocks. For the structured products below this is not immediate: the blocks
-of a symmetric or skew-symmetric matrix are transposes of each other, and
+blocks. For the structured products below this is not immediate: the
+off-diagonal blocks of a symmetric or skew-symmetric matrix are transposes (or
+negative transposes) of each other, and
 linear combinations of the blocks of a triangular matrix are no longer
 triangular. We study the ranks of the small tensors themselves.
 
@@ -124,8 +125,8 @@ Write $A=X(a)$ and $B=X(b)$. For symmetric $B$ we have $AB^{\mathsf T}=AB$,
 so $\st_n$ is the upper triangle of the product of two symmetric matrices.
 This is a bilinear map in two independent matrices; it is different from
 squaring a single symmetric matrix (a quadratic map) and from the Jordan
-product $AB+BA$. Since $\st_n$ is a restriction of $n\times n$ matrix
-multiplication, $\R(\st_n)\le\R(\langle n,n,n\rangle)$. Every entry of
+product $AB+BA$. Since $\st_n$ is a restriction of the tensor $\langle n,n,n\rangle$ of
+$n\times n$ matrix multiplication, $\R(\st_n)\le\R(\langle n,n,n\rangle)$. Every entry of
 these tensors is $0$ or $\pm1$, and the naive algorithm uses one product per
 nonzero entry: $126$ for $\st_6$ and $\wt_6$, $90$ for $\kt_6$, and
 $\binom{8}{3}=56$ for $\ut_6$ and $\uu_6$. We use the packed orders of the
@@ -257,7 +258,8 @@ upper bound & 35 & 40 & 32, 32 & 30 & 56 & 68 & 49, 50 & 57\\
 \end{tabular}
 \end{table}
 
-For $\uu_n$ the Alder--Strassen theorem~\cite{AS81} is stronger for rank: the
+For $\uu_n$ over a field the Alder--Strassen theorem~\cite{AS81} is stronger
+for rank: the
 upper triangular algebra has dimension $n(n+1)/2$ and $n$ maximal two-sided
 ideals, so $\R(\uu_n)\ge n(n+1)-n=n^2$, i.e.\ $\R(\uu_6)\ge 36$. The gaps in
 \cref{tab:lower} are large. Since $\operatorname{rank}T_A^{\wedge p}\le
@@ -314,18 +316,13 @@ and the Lean kernel.
 
 \section{Data and reproduction}
 
-The paper, the six scheme files and the Lean library are in the repository
-\begin{center}
-\url{https://github.com/hipotures/conjectures}
-\end{center}
-(folders \code{results/structured-matrix-products-n6} and
-\code{lean/StructuredMM}); \code{lake build} checks all proofs. The search
-code, the independent checker, the Lean generator, the Koszul--Young
-computation and the run records are in
-\begin{center}
-\url{https://github.com/hipotures/rad}
-\end{center}
-(folder \code{matrix-multiplication-flip-graph}).
+Everything is in the repository \url{https://github.com/hipotures/conjectures}.
+The folder \code{results/structured-matrix-products-n6} holds this paper, the
+six scheme files (\code{data/}) and the source code (\code{src/}, Rust and
+CUDA): the search (\code{fmm gpu}), the independent checker
+(\code{fmm verify-struct}), the Lean generator (\code{fmm emit-lean}) and the
+Koszul--Young computation (\code{fmm koszul-bound}). The Lean library is
+\code{lean/StructuredMM}; \code{lake build} checks all proofs.
 
 \begin{thebibliography}{99}
 
