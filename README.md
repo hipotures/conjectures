@@ -18,6 +18,7 @@ it is proved by the Lean kernel is stated by its category (below).
 | [Erdős–Gyárfás](#erdősgyárfás-conjecture) | [Cubic bipartite graphs on at most 88 vertices have a cycle of length 4, 8 or 16](results/cubic-bipartite-power-of-two-cycles/) | preprint, v1.2.0 | B | [PDF](results/cubic-bipartite-power-of-two-cycles/paper.pdf) · [TeX](results/cubic-bipartite-power-of-two-cycles/paper.tex) · [Lean](lean/ErdosGyarfas/CubicBipartite.lean) · [C++](results/cubic-bipartite-power-of-two-cycles/src) · [Python](results/cubic-bipartite-power-of-two-cycles/independent_check.py) · [Data](results/cubic-bipartite-power-of-two-cycles/data) |
 | [Erdős–Gyárfás](#erdősgyárfás-conjecture) | [Cycles of length 4, 8, 16 and 32 in censuses of cubic graphs](results/cubic-census-power-of-two-cycles/) | preprint, v1.2.0 | C | [PDF](results/cubic-census-power-of-two-cycles/paper.pdf) · [TeX](results/cubic-census-power-of-two-cycles/paper.tex) · [C++](results/cubic-census-power-of-two-cycles/src) · [Python](results/cubic-census-power-of-two-cycles/check_witnesses.py) · [Data](results/cubic-census-power-of-two-cycles/data) |
 | [Erdős–Gyárfás](#erdősgyárfás-conjecture) | [The smallest Tutte–Coxeter lifts without cycles of length 32](results/tutte-coxeter-lifts-without-32-cycles/) | preprint, v1.2.0 | B | [PDF](results/tutte-coxeter-lifts-without-32-cycles/paper.pdf) · [TeX](results/tutte-coxeter-lifts-without-32-cycles/paper.tex) · [Lean](lean/ErdosGyarfas/TutteCoxeter.lean) · [Python](results/tutte-coxeter-lifts-without-32-cycles/encode.py) · [Data](results/tutte-coxeter-lifts-without-32-cycles/data) |
+| [Structured matrix multiplication](#structured-matrix-multiplication) | [Bilinear algorithms for structured 6×6 matrix products, with Lean certificates](results/structured-matrix-products-n6/) | draft | A (upper bounds) | [PDF](results/structured-matrix-products-n6/paper.pdf) · [TeX](results/structured-matrix-products-n6/paper.tex) · [Lean](lean/StructuredMM) · [Data](results/structured-matrix-products-n6/data) |
 
 **Categories.** **A**: every claim is proved by the Lean kernel; no external
 computation is trusted. **B**: computer-assisted; Lean proves the reductions
@@ -145,6 +146,34 @@ graphs.
 
 </td>
 </tr>
+<tr>
+<td width="42%" valign="top"><a href="results/structured-matrix-products-n6/paper.pdf"><img src="assets/structured-matrix-products-n6/page1.png" alt="First page of the paper"></a></td>
+<td valign="top">
+
+### [Bilinear algorithms for structured 6×6 matrix products, with Lean certificates](results/structured-matrix-products-n6/paper.pdf)
+
+Structured matrix multiplication · category A (upper bounds) · 4 pages · draft
+
+The product of two symmetric 6×6 matrices (upper triangle of the result) needs
+at most **56 = C(8,3)** multiplications, continuing the published values
+4, 10, 20, 35 = C(n+2,3) for n = 2…5. Five more bounds: **49** (U Vᵀ, U, V upper
+triangular), **50** (upper triangular algebra), **57** (skew-symmetric),
+**68** (wt6) and **41** for integer wt5 (previously 44). The published catalog
+stops at n = 5.
+
+The schemes were found by flip-graph search on a GPU over F₂, F₃ and
+{−1, 0, 1} and lifted to ℤ or ℚ. Each is a theorem of the Lean kernel, checked
+entry by entry against a tensor defined from the matrix definition alone.
+Koszul–Young flattenings give lower bounds 26–36 (not formalized).
+
+[PDF](results/structured-matrix-products-n6/paper.pdf) ·
+[TeX](results/structured-matrix-products-n6/paper.tex) ·
+[how it is checked](results/structured-matrix-products-n6/README.md) ·
+[Lean](lean/StructuredMM) ·
+[data](results/structured-matrix-products-n6/data)
+
+</td>
+</tr>
 </table>
 
 ### Visual highlights: small graphs without power-of-two cycles
@@ -250,6 +279,35 @@ the path lengths from the gadget edge lists.
 </tr>
 </table>
 
+### Visual highlights: structured 6×6 matrix products
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="assets/structured-matrix-products-n6/bounds.svg" alt="Previous and new rank upper bounds for the six tensors"><br>
+Number of multiplications for the six tensors: previous value (published
+catalog for n = 5, announced without a scheme for n = 6) and this work, with
+the best lower bound dashed.</td>
+<td width="50%" valign="top"><img src="assets/structured-matrix-products-n6/st_family.svg" alt="Ranks of st_n against C(n+2,3)"><br>
+For the product of two symmetric n×n matrices the best schemes follow
+C(n+2,3): 4, 10, 20, 35 (published) and 56 (this work). Lower bounds and the
+naive count for comparison.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="assets/structured-matrix-products-n6/st6_terms.svg" alt="Support and signs of the 56 products of the st6 scheme"><br>
+The 56 products of the st6 scheme: which entries of A and B enter each product,
+and which entries of AB use it, with their signs.</td>
+<td width="50%" valign="top">
+
+**How these images are made.** `fmm showcase-struct data/ assets/` (search
+code in [hipotures/rad](https://github.com/hipotures/rad),
+`matrix-multiplication-flip-graph`) reads the ranks and the st6 terms from the
+scheme files in `data/`; previous values and lower bounds are those of Tables 1
+and 2 of the paper. `page1.png`: `pdftoppm -r 110` of the first page.
+
+</td>
+</tr>
+</table>
+
 ---
 
 ## Erdős–Gyárfás conjecture
@@ -284,6 +342,25 @@ category-A witnesses are proved 2-connected.
 | cubic vertex-transitive, ≤ 1280 vertices | 111,360 | all have C4, C8, C16 or C32; 100 need C32 | category C, preprint v1.2.0 |
 | cubic symmetric, ≤ 10,000 vertices | 3,815 | all have C4, C8, C16 or C32; 689 need C32 | category C, preprint v1.2.0 |
 
+## Structured matrix multiplication
+
+> **Problem.** What is the tensor rank (the least number of multiplications of
+> a bilinear algorithm) of the product of two structured n×n matrices
+> (triangular, symmetric, skew-symmetric)? Khoruzhii, Gelß and Pokutta
+> (ISSAC 2026) catalogue schemes for n ≤ 5.
+
+| Bound | Previous | Lean theorem | Notes |
+|---|---|---|---|
+| R(st6)&nbsp;≤&nbsp;**56** over ℤ[1/2] | 63 (announced, no scheme) | `st6_rank_le_56` | 56 = C(8,3); catalog: C(n+2,3) for n ≤ 5 |
+| R(wt6)&nbsp;≤&nbsp;**68** over ℤ[1/14] | 77 (announced) | `wt6_rank_le_68` | |
+| R(kt6)&nbsp;≤&nbsp;**57** over ℤ | — | `kt6_rank_le_57` | skew-symmetric factors |
+| R(ut6)&nbsp;≤&nbsp;**49**, coefficients ±1 | 50 (announced) | `ut6_rank_le_49` | U Vᵀ, U and V upper triangular |
+| R(uu6)&nbsp;≤&nbsp;**50**, coefficients ±1 | 51 (announced) | `uu6_rank_le_50` | upper triangular algebra |
+| R(wt5)&nbsp;≤&nbsp;**41**, coefficients ±1 | 44 over ℤ (40 over ℚ) | `wt5_rank_le_41` | |
+
+Lower bounds (border rank, Koszul–Young flattenings, not formalized): st6, wt6
+≥ 35; ut6, uu6 ≥ 30 (uu6 ≥ 36 for rank, Alder–Strassen); kt6 ≥ 26.
+
 ---
 
 ## Verification
@@ -291,7 +368,7 @@ category-A witnesses are proved 2-connected.
 Every push runs [`verify.yml`](.github/workflows/verify.yml):
 
 1. **Kernel build.** `lake build` checks every proof (Lean 4.36.0, no Mathlib,
-   about a minute).
+   about a minute for `ErdosGyarfas`, about five more for `StructuredMM`).
 2. **Axiom audit.** [`scripts/check_axioms.py`](scripts/check_axioms.py) runs
    `#print axioms` over [`lean/Audit.lean`](lean/Audit.lean) and accepts only
    `propext`, `Classical.choice`, `Quot.sound`.
