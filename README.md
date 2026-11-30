@@ -22,6 +22,11 @@ it is proved by the Lean kernel is stated by its category (below).
 | [Structured matrix multiplication](#structured-matrix-multiplication) | [Bilinear algorithms for structured matrix products of sizes 4 to 10, with Lean certificates](results/structured-matrix-products-n4-10/) | preprint, v1.6.0 | A (Table 1) | [PDF](results/structured-matrix-products-n4-10/paper.pdf) · [TeX](results/structured-matrix-products-n4-10/paper.tex) · [Lean](lean/StructuredMM) · [Rust/CUDA](results/structured-matrix-products-n4-10/src) · [Data](results/structured-matrix-products-n4-10/data) |
 | [Octonion multiplication](#octonion-multiplication) | [An explicit rank-25 algorithm for octonion multiplication, with a Lean certificate](results/octonion-multiplication-rank-25/) | preprint, v1.5.1 | A | [PDF](results/octonion-multiplication-rank-25/paper.pdf) · [TeX](results/octonion-multiplication-rank-25/paper.tex) · [Lean](lean/OctonionMM) · [Rust/CUDA](results/octonion-multiplication-rank-25/src) · [Data](results/octonion-multiplication-rank-25/data) |
 
+**Scheme gallery.** Every bilinear scheme in `results/*/data` can be browsed at
+[hipotures.github.io/conjectures](https://hipotures.github.io/conjectures/): pick one from the list
+and the page draws its products, outputs and rank-one tensor cubes, and re-checks it exactly
+against the tensor built from the definition ([source](site/index.html)).
+
 **Categories.** **A**: every claim is proved by the Lean kernel; no external
 computation is trusted. **B**: computer-assisted; Lean proves the reductions
 and the soundness of the certificate checkers, while the exhaustive search runs

@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Bilinear Scheme Gallery</title>
+<meta name="description" content="Every bilinear scheme published in this repository, drawn as a sum of rank-one tensors and re-verified in the browser.">
+<script>{const t=new URLSearchParams(location.search).get('theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a research figure, as typeset in a paper
+   IDEA the page is the (a)-(d) figure of the chosen scheme, regenerated live from the published file
+   PICTURE panel (d): the tensor cube T, the factor barcode and the rank-one cubes, linked to the equations
+   COLOUR paper white, ink black, +1 violet-blue, -1 coral red, faint grey lattice
+   TYPE STIX Two Text for math and titles + Inter for interface text
+   LAYOUT laptop: picker, a | b | c across, d below; 720px: a, then b|c; phone: one column */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121316);--ink:light-dark(#141418,#ececf1);--mute:light-dark(#6b6b76,#9a9aa6);--line:light-dark(#e4e4ea,#2a2b31);--soft:light-dark(#f5f5f8,#1a1b20);--pos:light-dark(#6464f2,#8c8cff);--neg:light-dark(#ef4a4a,#ff6f6f);--hi:light-dark(#fff3c4,#3a3420)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:28px 40px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));max-width:1360px;margin:0 auto}
+h1{font:600 clamp(30px,4vw,44px)/1.05 "STIX Two Text",Georgia,serif;letter-spacing:-.02em;margin:0 0 8px}
+.lede{color:var(--mute);max-width:66ch;margin:0 0 18px}
+.pick{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:18px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px}
+.tabs button{font:500 14px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:8px 15px;cursor:pointer;min-height:40px}
+.tabs button:hover{border-color:var(--mute)}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+select{font:500 15px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--mute);border-radius:8px;padding:8px 10px;min-height:40px;max-width:100%}
+.count{font-size:13px;color:var(--mute)}
+.head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:end;border-top:1.5px solid var(--ink);padding-top:14px;margin-bottom:18px}
+.head h2{font:600 clamp(24px,3vw,32px)/1.1 "STIX Two Text",serif;margin:0 0 4px;letter-spacing:-.01em}
+.head p{margin:0;color:var(--mute);max-width:72ch}
+.facts{display:flex;flex-wrap:wrap;gap:6px 22px;justify-content:flex-end}
+.facts div{display:grid}
+.facts b{font:600 26px/1.1 "STIX Two Text",serif;white-space:nowrap}
+.facts span{font-size:13px;color:var(--mute)}
+.check{font-size:13px;margin-top:8px;color:var(--mute)}
+.check b{color:var(--ink);font-weight:600}
+.check.bad b{color:var(--neg)}
+.grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr);gap:22px}
+.pn{display:grid;grid-template-rows:auto 1fr;gap:6px}
+.pl{font:400 20px "STIX Two Text",serif}
+.math{font:400 17px/1.55 "STIX Two Text",Georgia,serif}
+.math i,.v{font-style:italic}
+.math sub{font-size:.72em;font-style:normal}
+.box{border:1px solid var(--line);border-radius:6px;height:400px;overflow:auto;padding:8px 10px}
+.eq{padding:1px 6px;border-radius:4px;cursor:pointer}
+.eq.on,.m.on{background:var(--hi)}
+.m{border-radius:3px;cursor:pointer;white-space:nowrap}
+.z{color:var(--mute)}
+.mats{display:flex;align-items:center;gap:8px 10px;margin:4px 0 10px;width:max-content}
+.mat{position:relative;display:inline-grid;grid-template-columns:repeat(var(--n),auto);gap:0 9px;padding:3px 12px;font-size:15px;text-align:center}
+.mat.sm{font-size:13px;gap:0 6px}
+.mat::before,.mat::after{content:"";position:absolute;top:0;bottom:0;width:7px;border:1.4px solid currentColor}
+.mat::before{left:0;border-right:0;border-radius:9px 0 0 9px}
+.mat::after{right:0;border-left:0;border-radius:0 9px 9px 0}
+.mat span{min-width:1.6em}
+.note{font-size:13px;color:var(--mute);margin:6px 0 0}
+.note a{color:inherit}
+.cay{border-collapse:collapse;font:400 14px "STIX Two Text",serif;margin:6px 0}
+.cay td,.cay th{border:1px solid var(--line);padding:2px 5px;text-align:center;min-width:2.3em;font-weight:400}
+.cay th{color:var(--mute)}
+.cay td.p{background:color-mix(in srgb,var(--pos) 14%,transparent)}
+.cay td.n{background:color-mix(in srgb,var(--neg) 14%,transparent)}
+.scroll{overflow-x:auto}
+.dwrap{margin-top:8px;display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:18px;align-items:start}
+.big{position:sticky;top:12px}
+.fig{position:relative;height:390px;border:1px solid var(--line);border-radius:6px;cursor:grab;touch-action:none}
+.fig:active{cursor:grabbing}
+.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+.cap{font-size:13px;color:var(--mute);margin-top:6px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.cap button{font:500 13px Inter,sans-serif;background:none;border:1px solid var(--line);border-radius:6px;padding:4px 10px;color:var(--ink);cursor:pointer}
+.bc{margin-bottom:16px}
+.bch{display:grid;font-size:13px;color:var(--mute);margin-bottom:4px}
+.bc canvas{display:block;width:100%;cursor:pointer}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:4px 14px}
+.tile{position:relative;cursor:pointer;border-radius:6px;padding-bottom:2px}
+.tile canvas{display:block;width:100%;aspect-ratio:1}
+.tile::before{content:"+";position:absolute;left:-12px;top:42%;font:400 20px "STIX Two Text",serif;color:var(--mute)}
+.tile:first-child::before{content:"="}
+.tile .lb{text-align:center;font:400 15px "STIX Two Text",serif}
+.tile.on{background:var(--hi)}
+details summary{cursor:pointer;font-weight:500;margin-bottom:10px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;margin:4px 0 12px;font-size:13px;color:var(--mute)}
+.legend span{display:inline-flex;align-items:center;gap:4px}
+.legend canvas{width:22px;height:22px}
+#probe{position:absolute;width:0;height:0;overflow:hidden}
+footer{font-size:13px;color:var(--mute);border-top:1px solid var(--line);margin-top:28px;padding-top:12px}
+footer a{color:inherit}
+@media(max-width:1000px){.grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.grid>.pn:first-child{grid-column:1/-1}}
+@media(max-width:760px){.dwrap{grid-template-columns:minmax(0,1fr)}.big{position:static}.head{grid-template-columns:minmax(0,1fr)}.facts{justify-content:flex-start}}
+@media(max-width:600px){.grid{grid-template-columns:minmax(0,1fr)}.box{height:320px}.fig{height:330px}.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<div class="band">
+  <h1>Bilinear scheme gallery</h1>
+  <p class="lede">Pick any scheme published in this repository. The page draws it the way a paper figure draws Strassen: the problem (a), the products m<sub>r</sub> (b), the outputs (c), and the tensor as a sum of rank-one cubes (d). Everything is generated from the scheme file itself, and the sum is re-checked here, exactly, against the tensor built from its definition. Hover or tap a product to trace it; drag the large cube to turn the cubes.</p>
+  <div class="pick">
+    <div class="tabs" id="tabs"></div>
+    <label for="pick" class="count">All schemes</label>
+    <select id="pick"></select>
+    <span class="count" id="count"></span>
+  </div>
+  <div class="head">
+    <div><h2 id="ttl">Loading…</h2><p id="sub"></p><div class="check" id="chk"></div></div>
+    <div class="facts" id="facts"></div>
+  </div>
+  <div class="grid">
+    <section class="pn"><div class="pl">a)</div><div class="math" id="pa"></div></section>
+    <section class="pn"><div class="pl">b)</div><div class="box math" id="pb"></div></section>
+    <section class="pn"><div class="pl">c)</div><div class="box math" id="pc"></div></section>
+  </div>
+  <div class="pl" style="margin-top:22px">d)</div>
+  <div class="legend" id="legend"></div>
+  <div class="dwrap">
+    <div class="big">
+      <div class="fig" id="fig"><canvas id="cv"></canvas></div>
+      <div class="cap"><span id="bcap"></span><button id="reset" type="button">Reset view</button></div>
+    </div>
+    <div>
+      <div class="bc"><div class="bch" id="bch"></div><canvas id="bar"></canvas></div>
+      <div id="tw"></div>
+    </div>
+  </div>
+  <p class="note" id="src"></p>
+  <footer>Source: <a href="https://github.com/hipotures/conjectures">github.com/hipotures/conjectures</a>. Add <code>?theme=dark</code> or <code>?theme=light</code> to the address to fix the theme.</footer>
+</div>
+<span id="probe"></span>
+
+<script id="core">
+const FEATURED=[
+ {path:'octonion-multiplication-rank-25/oct_r25_z12',tab:'Octonions · 25',title:'Octonion multiplication, rank 25 over ℤ[½]',
+  sub:'Product of two octonions x = Σ a<sub>i</sub>e<sub>i</sub>, y = Σ b<sub>j</sub>e<sub>j</sub> with 25 multiplications instead of 64. Jain (2026) proved 18 ≤ R ≤ 25 over ℝ with a rank-25 decomposition known only numerically; the best explicit algorithm before used 30 (Cariow–Cariowa 2015). This scheme is explicit, with coefficients 0, ±½, ±1, ±2.',
+  prev:[['64','naive'],['30','prev. explicit']]},
+ {path:'structured-matrix-products-n4-10/kk5_r47_q',tab:'kk5 · 47',title:'Skew × skew 5×5, rank 47 over ℤ[½]',
+  sub:'C = AB with A and B skew-symmetric (10 parameters each, zero diagonal) and C a general 5×5 matrix. The best published scheme (flip-cpd catalog, ISSAC 2026) has rank 48 over ℤ and ℚ.',
+  prev:[['80','naive'],['48','published']]},
+ {path:'structured-matrix-products-n4-10/sw4_r33_zt',tab:'sw4 · 33',title:'Symmetric × w 4×4, rank 33 over ℤ',
+  sub:'C = AB with A symmetric and B of kind w (free on and above the diagonal, negated mirror below), coefficients only −1, 0, +1. Published schemes: 35 over ℤ, 31 over ℚ (flip-cpd catalog, ISSAC 2026).',
+  prev:[['35','published ℤ'],['31','published ℚ']]},
+ {path:'structured-matrix-products-n4-10/uw5_r53_zt',tab:'uw5 · 53',title:'Upper triangular × w 5×5, rank 53 over ℤ',
+  sub:'C = AB with A upper triangular and B of kind w, coefficients only −1, 0, +1. Best published scheme: 54 over ℤ and ℚ (flip-cpd catalog, ISSAC 2026).',
+  prev:[['54','published']]}];
+const KIND={g:'general',u:'upper triangular',l:'lower triangular',s:'symmetric',k:'skew-symmetric',w:'of kind w (free on and above the diagonal, negated mirror below)'};
+
+const gcd=(a,b)=>{a=Math.abs(a);b=Math.abs(b);while(b){[a,b]=[b,a%b]}return a};
+const pq=s=>{s=s.trim();const i=s.indexOf('/');return i<0?[+s,1]:[+s.slice(0,i),+s.slice(i+1)]};
+function parseScheme(text){
+  const meta={},rq=[];let shape='';
+  for(const line of text.split('\n')){
+    const t=line.trim();if(!t)continue;
+    if(t[0]==='#'){const m=t.slice(1).trim().match(/^(\w+)=(.*)$/);if(m)meta[m[1]]=m[2];continue}
+    if(t.startsWith('shape=')){shape=t.slice(6).trim();continue}
+    const m=t.match(/^(\d+):\s*(.*)$/);if(!m)continue;
+    rq.push(m[2].includes('|')?m[2].split('|').map(p=>p.split(',').map(pq)):m[2].trim().split(/\s+/).map(p=>[...p].map(c=>[c==='+'?1:c==='-'?-1:0,1])));
+  }
+  const rows=rq.map(r=>r.map(f=>f.map(([n,d])=>n/d)));
+  return {meta,shape,rq,rows};
+}
+const symIdx=(n,i,j)=>{const lo=Math.min(i,j),hi=Math.max(i,j);return lo*(2*n-lo-1)/2+hi};
+function pol(kind,n,r,c){
+  const lo=Math.min(r,c),hi=Math.max(r,c);
+  switch(kind){
+    case 'g':return [r*n+c,1];
+    case 'u':return c>=r?[symIdx(n,r,c),1]:null;
+    case 'l':return c<=r?[symIdx(n,lo,hi),1]:null;
+    case 's':return [symIdx(n,lo,hi),1];
+    case 'w':return [symIdx(n,lo,hi),r<=c?1:-1];
+    default:return r!==c?[lo*(2*n-lo-1)/2+(hi-lo-1),r<c?1:-1]:null;
+  }
+}
+const nPar=(k,n)=>k==='g'?n*n:k==='k'?n*(n-1)/2:n*(n+1)/2;
+function cdMul(x,y){
+  const n=x.length;if(n===1)return [x[0]*y[0]];
+  const h=n/2,a=x.slice(0,h),b=x.slice(h),c=y.slice(0,h),d=y.slice(h);
+  const conj=v=>v.map((t,i)=>i?-t:t);
+  const ac=cdMul(a,c),db=cdMul(conj(d),b),da=cdMul(d,a),bc=cdMul(b,conj(c));
+  return ac.map((p,i)=>p-db[i]).concat(da.map((p,i)=>p+bc[i]));
+}
+// Tensor from the definition only (same conventions as `fmm verify-struct` and the flip-cpd generator).
+function build(shape){
+  const T=new Map(),add=(i,j,k,v)=>{const key=i+','+j+','+k;T.set(key,(T.get(key)||0)+v)};
+  let dims,op,n,fam;
+  if(shape==='oct'){op='oct';fam='oct';n=8;dims=[8,8,8];
+    const e=i=>[0,1,2,3,4,5,6,7].map(k=>+(k===i));
+    for(let i=0;i<8;i++)for(let j=0;j<8;j++)cdMul(e(i),e(j)).forEach((v,k)=>{if(v)add(i,j,k,v)});
+  }else{
+    const m=shape.match(/^([gulskw])([gulskwt])(\d+)$/);if(!m)throw new Error('unsupported shape '+shape);
+    op=m[1]+m[2];n=+m[3];const sym=(i,j)=>symIdx(n,i,j),np=n*(n+1)/2;
+    if(m[2]==='t'){fam='xxt';const ka=m[1];dims=[nPar(ka,n),nPar(ka,n),np];
+      for(let i=0;i<n;i++)for(let k=i;k<n;k++)for(let j=0;j<n;j++){const pa=pol(ka,n,i,j),pb=pol(ka,n,k,j);if(pa&&pb)add(pa[0],pb[0],sym(i,k),pa[1]*pb[1])}
+    }else if(op==='uu'){fam='uu';dims=[np,np,np];
+      for(let i=0;i<n;i++)for(let j=i;j<n;j++)for(let k=j;k<n;k++)add(sym(i,j),sym(j,k),sym(i,k),1);
+    }else{fam='ab';const ka=m[1],kb=m[2];dims=[nPar(ka,n),nPar(kb,n),n*n];
+      for(let i=0;i<n;i++)for(let j=0;j<n;j++){const pa=pol(ka,n,i,j);if(!pa)continue;
+        for(let k=0;k<n;k++){const pb=pol(kb,n,j,k);if(pb)add(pa[0],pb[0],i*n+k,pa[1]*pb[1])}}
+    }
+  }
+  for(const [k,v] of T)if(!v)T.delete(k);
+  return {T,dims,op,n,fam};
+}
+function termCells(row){
+  const [u,v,w]=row,out=[];
+  u.forEach((a,i)=>{if(a)v.forEach((b,j)=>{if(b)w.forEach((c,k)=>{if(c)out.push({i,j,k,v:a*b*c})})})});
+  return out;
+}
+// Exact check: integers after scaling by the common denominator (BigInt), or mod 3 for F3 schemes.
+function check(S){
+  const f3=/^F3/i.test(S.meta.field||'');
+  let D=1;for(const r of S.rq)for(const f of r)for(const [,d] of f)D=D/gcd(D,d)*d;
+  const B=BigInt(D),sum=new Map();
+  const ints=S.rq.map(r=>r.map(f=>f.map(([n,d])=>n?BigInt(n)*(B/BigInt(d)):0n)));
+  for(const [u,v,w] of ints)u.forEach((a,i)=>{if(a)v.forEach((b,j)=>{if(b){const ab=a*b;w.forEach((c,k)=>{if(c){const key=i+','+j+','+k;sum.set(key,(sum.get(key)||0n)+ab*c)}})}})});
+  const D3=B*B*B;let mism=0;
+  for(const k of new Set([...sum.keys(),...S.T.keys()])){
+    let d=(sum.get(k)||0n)-BigInt(S.T.get(k)||0)*D3;
+    if(f3?d%3n!==0n:d!==0n)mism++;
+  }
+  return {mism,f3,den:D};
+}
+function load(text){
+  const P=parseScheme(text),B=build(P.shape);
+  const bad=P.rows.filter(r=>r.length!==3||r[0].length!==B.dims[0]||r[1].length!==B.dims[1]||r[2].length!==B.dims[2]).length;
+  const S=Object.assign(P,B,{bad});
+  Object.assign(S,bad?{mism:-1,f3:false,den:1}:check(S));
+  const vals=S.rows.flat(2);S.zt=vals.every(x=>x===0||x===1||x===-1);S.nnz=vals.filter(x=>x).length;
+  S.cells=[...S.T].map(([k,v])=>{const [i,j,kk]=k.split(',').map(Number);return {i,j,k:kk,v}});
+  return S;
+}
+</script>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const V={th:.72,ph:.5};
+let list=[],cur=null,sel=null,pin=null,tok=0;const cache=new Map();
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const PAPER={'octonion-multiplication-rank-25':'Octonion multiplication, rank 25','structured-matrix-products-n4-10':'Structured matrix products, n = 4 to 10','structured-matrix-products-n6':'Structured matrix products, n = 6'};
+const paperName=p=>PAPER[p]||p.replace(/-/g,' ');
+function frac(x){
+  if(Number.isInteger(x))return String(x);
+  for(let d=2;d<=4096;d++){const n=Math.round(x*d);if(Math.abs(n-x*d)<1e-9)return n===1?({2:'½',3:'⅓',4:'¼',8:'⅛'}[d]||'1/'+d):n+'/'+d}
+  return x.toPrecision(4);
+}
+const vr=(l,i)=>`<i>${l}</i><sub>${i}</sub>`;
+function lin(co,l,base,tok){
+  let s='',first=true;
+  co.forEach((c,i)=>{if(!c)return;const a=Math.abs(c);
+    s+=(first?(c<0?'−':''):(c<0?' − ':' + '))+(a===1?'':frac(a))+(tok?tok(i):vr(l,i+base));first=false});
+  return s||'0';
+}
+function fieldLabel(S){
+  const f=(S.meta.field||'').split(' ')[0];
+  if(S.f3)return '𝔽₃';
+  if(S.zt)return 'ℤ';
+  if(S.den===1)return 'ℤ';
+  if((S.den&(S.den-1))===0)return S.den===2?'ℤ[½]':`ℤ[½] (denominators up to ${S.den})`;
+  return f==='Q'||!f?'ℚ':f;
+}
+function opText(S){
+  const n=S.n;
+  if(S.fam==='oct')return 'Octonion multiplication xy';
+  if(S.fam==='uu')return `C = UV with U, V and C upper triangular ${n}×${n}`;
+  if(S.fam==='xxt')return `C = XXᵀ with X ${KIND[S.op[0]]} ${n}×${n}; C symmetric, stored as its upper triangle`;
+  return `C = AB with A ${KIND[S.op[0]]} and B ${KIND[S.op[1]]}, ${n}×${n}`;
+}
+function pa(S){
+  if(S.fam==='oct'){
+    const nm=k=>k?vr('e',k):'1';
+    let t='<tr><th></th>'+[...Array(8)].map((_,j)=>`<th>${nm(j)}</th>`).join('')+'</tr>';
+    for(let i=0;i<8;i++){t+=`<tr><th>${nm(i)}</th>`;
+      for(let j=0;j<8;j++){const c=S.cells.find(c=>c.i===i&&c.j===j);t+=`<td class="${c.v>0?'p':'n'}">${c.v<0?'−':''}${nm(c.k)}</td>`}t+='</tr>'}
+    return `<div><i>x</i> = Σ ${vr('a','i')}${vr('e','i')}, &nbsp;<i>y</i> = Σ ${vr('b','j')}${vr('e','j')}, &nbsp;<i>xy</i> = Σ ${vr('c','k')}${vr('e','k')}, &nbsp;<i>e</i><sub>0</sub> = 1</div>
+      <div>${vr('c','k')} = Σ<sub><i>ij</i></sub> ${vr('T','ijk')}${vr('a','i')}${vr('b','j')}, &nbsp;${vr('e','i')}${vr('e','j')} = ${vr('T','ijk')}${vr('e','k')}</div>
+      <div class="scroll"><table class="cay">${t}</table></div><p class="note">Cayley–Dickson table: row ${vr('e','i')} times column ${vr('e','j')}. Exactly one ±1 per row and column pair, so T has 64 nonzero cells.</p>`;
+  }
+  const n=S.n,sm=n>5?' sm':'',Z='<span class="z">0</span>';
+  const ent=(k,l,tr)=>(r,c)=>{const p=tr?pol(k,n,c,r):pol(k,n,r,c);return p?(p[1]<0?'−':'')+vr(l,p[0]+1):Z};
+  const mat=f=>{let s=`<span class="mat${sm}" style="--n:${n}">`;for(let r=0;r<n;r++)for(let c=0;c<n;c++)s+=`<span>${f(r,c)}</span>`;return s+'</span>'};
+  let C,A,Bm,eq;
+  if(S.fam==='ab'){C=(r,c)=>vr('c',r*n+c+1);A=ent(S.op[0],'a');Bm=ent(S.op[1],'b');eq='C = A·B'}
+  else if(S.fam==='uu'){C=(r,c)=>c>=r?vr('c',symIdx(n,r,c)+1):Z;A=ent('u','a');Bm=ent('u','b');eq='C = U(a)·U(b)'}
+  else{C=(r,c)=>c>=r?vr('c',symIdx(n,r,c)+1):`<span class="z">${vr('c',symIdx(n,r,c)+1)}</span>`;A=ent(S.op[0],'a');Bm=ent(S.op[0],'b',true);eq='C = X(a)·X(b)ᵀ (the bilinear form behind XXᵀ)'}
+  return `<div class="scroll"><div class="mats">${mat(C)}<span>=</span>${mat(A)}${mat(Bm)}</div></div>
+    <div>${vr('c','k')} = Σ<sub><i>ij</i></sub> ${vr('T','ijk')}${vr('a','i')}${vr('b','j')}, &nbsp;${eq}</div>
+    <p class="note">${esc(opText(S))}. Parameters: ${S.dims[0]} for a, ${S.dims[1]} for b; ${S.dims[2]} outputs. T is ${S.dims.join(' × ')} with ${S.cells.length} nonzero cells.</p>`;
+}
+function rgb(name){
+  const p=$('probe');p.style.color=`var(${name})`;const s=getComputedStyle(p).color;
+  const m=s.match(/[\d.]+/g).map(Number);return s.startsWith('color(')?m.slice(0,3).map(x=>x*255):m.slice(0,3);
+}
+let C={};
+function colors(){C={pos:rgb('--pos'),neg:rgb('--neg'),ink:rgb('--ink'),hi:rgb('--hi')}}
+const mix=(a,b,t)=>a.map((x,i)=>Math.round(x+(b[i]-x)*t));
+const css=(c,a=1)=>`rgba(${c[0]},${c[1]},${c[2]},${a})`;
+function proj(X,Y,H){const ct=Math.cos(V.th),st=Math.sin(V.th),cp=Math.cos(V.ph),sp=Math.sin(V.ph);const w=X*st+Y*ct;return [X*ct-Y*st,-w*sp-H*cp,-w*cp+H*sp]}
+function render(cv,dims,layers,opt={}){
+  const W=cv.clientWidth,Hh=cv.clientHeight;if(!W||!Hh)return;
+  const dpr=Math.min(devicePixelRatio||1,2);cv.width=Math.round(W*dpr);cv.height=Math.round(Hh*dpr);
+  const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,Hh);
+  const D=[dims[0],dims[2],dims[1]];
+  const gr=[0,1,2].map(a=>{const e=[0,0,0];e[a]=1;return proj(...e)[2]});
+  let mnx=1e9,mxx=-1e9,mny=1e9,mxy=-1e9;
+  for(let q=0;q<8;q++){const p=proj(q&1?D[0]:0,q&2?D[1]:0,q&4?D[2]:0);mnx=Math.min(mnx,p[0]);mxx=Math.max(mxx,p[0]);mny=Math.min(mny,p[1]);mxy=Math.max(mxy,p[1])}
+  const pad=opt.pad??Math.max(8,W*.06),sc=Math.min((W-2*pad)/(mxx-mnx),(Hh-2*pad)/(mxy-mny));
+  const ox=W/2-sc*(mnx+mxx)/2,oy=Hh/2-sc*(mny+mxy)/2;
+  const P=a=>{const p=proj(a[0],a[1],a[2]);return [ox+sc*p[0],oy+sc*p[1]]};
+  const poly=(pts)=>{g.beginPath();pts.forEach((a,q)=>{const s=P(a);q?g.lineTo(s[0],s[1]):g.moveTo(s[0],s[1])});g.closePath()};
+  if(opt.grid!==false){
+    const far=gr.map((v,a)=>v<0?D[a]:0),lines=sc>=3;
+    for(let a=0;a<3;a++){const a1=(a+1)%3,a2=(a+2)%3,pt=(t1,t2)=>{const x=[0,0,0];x[a]=far[a];x[a1]=t1;x[a2]=t2;return x};
+      poly([pt(0,0),pt(D[a1],0),pt(D[a1],D[a2]),pt(0,D[a2])]);g.fillStyle=css(C.ink,.025);g.fill();
+      if(!lines)continue;
+      g.strokeStyle=css(C.ink,.09);g.lineWidth=.6;g.beginPath();
+      for(let t=0;t<=D[a1];t++){const s=P(pt(t,0)),e=P(pt(t,D[a2]));g.moveTo(s[0],s[1]);g.lineTo(e[0],e[1])}
+      for(let t=0;t<=D[a2];t++){const s=P(pt(0,t)),e=P(pt(D[a1],t));g.moveTo(s[0],s[1]);g.lineTo(e[0],e[1])}
+      g.stroke()}
+    g.strokeStyle=css(C.ink,.2);g.lineWidth=.8;g.beginPath();
+    for(let a=0;a<3;a++)for(let q=0;q<4;q++){const x=[0,0,0],a1=(a+1)%3,a2=(a+2)%3;x[a1]=q&1?D[a1]:0;x[a2]=q&2?D[a2]:0;const y=[...x];y[a]=D[a];const s=P(x),e=P(y);g.moveTo(s[0],s[1]);g.lineTo(e[0],e[1])}
+    g.stroke();
+    if(opt.axes){const near=gr.map((v,a)=>v<0?0:D[a]),cx=W/2,cy=Hh/2;
+      g.font='italic 16px "STIX Two Text",Georgia,serif';g.fillStyle=css(C.ink,.6);g.textAlign='center';g.textBaseline='middle';
+      [[0,'aᵢ'],[1,'cₖ'],[2,'bⱼ']].forEach(([a,t])=>{const x=a<2?[near[0],near[1],0]:[near[0],D[1]-near[1],0];x[a]=D[a]/2;
+        const p=P(x),dx=p[0]-cx,dy=p[1]-cy,L=Math.hypot(dx,dy)||1;g.fillText(t,p[0]+dx/L*16,p[1]+dy/L*16)})}
+  }
+  const vis=[0,1,2].map(a=>gr[a]>0?1:0),shade=[0,-.16,.24],edges=sc>=4;
+  for(const L of layers){
+    const cs=L.cells.map(c=>({c,X:c.i,Y:c.k,H:dims[1]-1-c.j})).map(o=>Object.assign(o,{d:proj(o.X+.5,o.Y+.5,o.H+.5)[2]})).sort((p,q)=>p.d-q.d);
+    for(const {c,X,Y,H} of cs){
+      const m=Math.abs(c.v),s=m<1?.56:m>1?.96:.84,base=m>1?mix(c.v>0?C.pos:C.neg,[0,0,0],.25):(c.v>0?C.pos:C.neg);
+      const p0=[X+(1-s)/2,Y+(1-s)/2,H+(1-s)/2];
+      for(let a=0;a<3;a++){const a1=(a+1)%3,a2=(a+2)%3,o=[...p0];o[a]+=vis[a]*s;
+        const c1=[...o],c2=[...o],c3=[...o];c1[a1]+=s;c2[a1]+=s;c2[a2]+=s;c3[a2]+=s;
+        poly([o,c1,c2,c3]);const sh=shade[a],col=sh>0?mix(base,[255,255,255],sh):mix(base,[0,0,0],-sh);
+        g.fillStyle=css(col,L.alpha??.9);g.fill();if(edges&&L.edge!==false){g.strokeStyle=css(mix(base,[0,0,0],.3),(L.alpha??.9)*.55);g.lineWidth=.5;g.stroke()}}
+    }
+  }
+}
+function drawBig(){
+  if(!cur)return;const cv=$('cv');
+  if(sel==null){render(cv,cur.dims,[{cells:cur.cells}],{axes:true});$('bcap').innerHTML=`${vr('T','ijk')}: ${cur.cells.length} nonzero cells of ${cur.dims.join(' × ')}`;return}
+  const t=termCells(cur.rows[sel]);
+  render(cv,cur.dims,[{cells:cur.cells,alpha:.12,edge:false},{cells:t}],{axes:true});
+  $('bcap').innerHTML=`${vr('T','ijk')} with ${vr('m',sel+1)} overlaid: ${t.length} cells${pin===sel?' (pinned, tap again to release)':''}`;
+}
+// Factor barcode: one row per product, columns are the a, b and c coefficients.
+let barGeo=null;
+function drawBar(){
+  if(!cur)return;const cv=$('bar'),[dA,dB,dC]=cur.dims,R=cur.rows.length,gap=2,cols=dA+dB+dC+2*gap;
+  const W=cv.parentElement.clientWidth;if(!W)return;
+  const cw=W/cols,rh=Math.max(2,Math.min(8,420/R)),Hh=Math.ceil(rh*R);
+  cv.style.height=Hh+'px';const dpr=Math.min(devicePixelRatio||1,2);cv.width=Math.round(W*dpr);cv.height=Math.round(Hh*dpr);
+  const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,Hh);
+  const x0=[0,dA+gap,dA+dB+2*gap];
+  g.fillStyle=css(C.ink,.04);x0.forEach((x,f)=>g.fillRect(x*cw,0,cur.dims[f]*cw,Hh));
+  if(sel!=null){g.fillStyle=css(C.hi,1);g.fillRect(0,sel*rh,W,rh)}
+  cur.rows.forEach((row,r)=>row.forEach((f,q)=>f.forEach((v,i)=>{if(!v)return;const m=Math.abs(v);
+    g.fillStyle=css(m>1?mix(v>0?C.pos:C.neg,[0,0,0],.25):(v>0?C.pos:C.neg),m<1?.5:1);
+    g.fillRect((x0[q]+i)*cw+.3,r*rh+(rh>3?.4:0),Math.max(cw-.6,.6),rh>3?rh-.8:rh)})));
+  barGeo={rh,R};
+  $('bch').style.gridTemplateColumns=`${dA}fr ${gap}fr ${dB}fr ${gap}fr ${dC}fr`;
+  $('bch').innerHTML=`<span>a (${dA})</span><span></span><span>b (${dB})</span><span></span><span>c (${dC})</span>`;
+}
+let io=null;
+function drawTile(cv){render(cv,cur.dims,[{cells:termCells(cur.rows[+cv.dataset.r])}],{pad:6});cv.dataset.done=1}
+function drawTiles(){document.querySelectorAll('.tile canvas').forEach(cv=>{if(cv.dataset.seen)drawTile(cv);else delete cv.dataset.done})}
+function drawLegend(){document.querySelectorAll('#legend canvas').forEach(cv=>render(cv,[1,1,1],[{cells:[{i:0,j:0,k:0,v:+cv.dataset.v}]}],{grid:false,pad:2}))}
+let raf=0,bigOnly=false;
+const redraw=(only)=>{bigOnly=only===true;cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{colors();drawBig();if(!bigOnly){drawBar();drawTiles();drawLegend()}})};
+function setSel(r){
+  if(r===sel)return;sel=r;document.querySelectorAll('[data-r].on').forEach(e=>e.classList.remove('on'));
+  if(r!=null)document.querySelectorAll(`[data-r="${r}"]`).forEach(e=>e.classList.add('on'));
+  drawBig();drawBar();
+}
+function key(e){return e.paper+'/'+e.file.replace(/\.scheme\.txt$/,'')}
+async function show(k){
+  const e=list.find(x=>key(x)===k)||list.find(x=>key(x)===FEATURED[0].path)||list[0];if(!e)return;
+  const id=key(e),my=++tok;
+  document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.k===id));
+  $('pick').value=id;
+  if(location.hash!=='#'+id)history.replaceState(null,'',location.search+'#'+id);
+  $('ttl').textContent='Loading '+e.file+'…';
+  let S=cache.get(id);
+  if(!S){const r=await fetch('data/'+e.paper+'/'+e.file);if(!r.ok)throw new Error('cannot load '+e.file+' ('+r.status+')');
+    S=load(await r.text());S.entry=e;cache.set(id,S)}
+  if(my!==tok)return;
+  cur=S;sel=pin=null;
+  const F=FEATURED.find(f=>f.path===id),fl=fieldLabel(S);
+  $('ttl').textContent=F?F.title:`${S.shape}, rank ${S.rows.length} over ${fl}`;
+  $('sub').innerHTML=F?F.sub:esc(opText(S))+'. From the paper <i>'+esc(paperName(e.paper))+'</i>.';
+  $('facts').innerHTML=[[S.rows.length,'rank'],...(F?F.prev:[[S.cells.length,'nonzero cells of T']])].map(([b,s])=>`<div><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
+  const ok=S.mism===0&&!S.bad;$('chk').className='check'+(ok?'':' bad');
+  $('chk').innerHTML=ok?`<b>Σ of ${S.rows.length} rank-one terms = T${S.f3?' (mod 3)':''}</b>, 0 mismatching cells, checked exactly in this page against T built from the definition. Coefficients in ${fl}; ${S.nnz} nonzero coefficients.`:`<b>Check failed:</b> ${S.mism} mismatching cells, ${S.bad} malformed rows.`;
+  $('pa').innerHTML=pa(S);
+  const ob=S.fam==='oct'?0:1;
+  $('pb').innerHTML=S.rows.map((r,q)=>`<div class="eq" data-r="${q}">${vr('m',q+1)} = (${lin(r[0],'a',ob)})(${lin(r[1],'b',ob)})</div>`).join('');
+  $('pc').innerHTML=[...Array(S.dims[2])].map((_,k)=>`<div class="eq">${vr('c',k+ob)} = ${lin(S.rows.map(r=>r[2][k]),'m',1,q=>`<span class="m" data-r="${q}">${vr('m',q+1)}</span>`)}</div>`).join('');
+  const tiles=`<div class="tiles" id="tiles">${S.rows.map((_,q)=>`<div class="tile" data-r="${q}"><canvas data-r="${q}"></canvas><div class="lb">${vr('m',q+1)}</div></div>`).join('')}</div>`;
+  $('tw').innerHTML=S.rows.length>64?`<details><summary>Show all ${S.rows.length} rank-one cubes</summary>${tiles}</details>`:tiles;
+  if(io)io.disconnect();
+  io=new IntersectionObserver(es=>es.forEach(x=>{if(x.isIntersecting){x.target.dataset.seen=1;if(!x.target.dataset.done)drawTile(x.target)}}),{rootMargin:'200px'});
+  document.querySelectorAll('.tile canvas').forEach(cv=>io.observe(cv));
+  const lv=S.zt?[[1,'+1'],[-1,'−1']]:[[1,'+1'],[-1,'−1'],[.5,'|c| < 1'],[2,'|c| > 1']];
+  $('legend').innerHTML=lv.map(([v,t])=>`<span><canvas data-v="${v}"></canvas>${t}</span>`).join('')+'<span>empty cell = 0</span><em class="z" style="font-style:normal">axes: <i>a</i><sub>i</sub>, <i>b</i><sub>j</sub> (down), <i>c</i><sub>k</sub></em>';
+  const GH='https://github.com/hipotures/conjectures/blob/main/results/'+encodeURIComponent(e.paper);
+  $('src').innerHTML=`Scheme file: <a href="${GH}/data/${encodeURIComponent(e.file)}">results/${esc(e.paper)}/data/${esc(e.file)}</a> · paper and independent checks: <a href="${GH}">results/${esc(e.paper)}</a>`;
+  redraw();
+}
+const err=e=>{$('chk').className='check bad';$('chk').innerHTML='<b>Error:</b> '+esc(e.message||e)};
+const go=k=>show(k).catch(err);
+(async()=>{try{
+  const r=await fetch('data/index.json');if(!r.ok)throw new Error('cannot load the scheme index ('+r.status+')');
+  list=await r.json();
+  const nat=s=>{const m=s.match(/^([a-z]+)(\d*)$/);return m?[m[1],+m[2]||0]:[s,0]};
+  list.sort((x,y)=>x.paper.localeCompare(y.paper)||nat(x.shape)[0].localeCompare(nat(y.shape)[0])||nat(x.shape)[1]-nat(y.shape)[1]||x.rank-y.rank||x.file.localeCompare(y.file));
+  const papers=[...new Set(list.map(x=>x.paper))];
+  $('pick').innerHTML=papers.map(p=>`<optgroup label="${esc(paperName(p))}">${list.filter(x=>x.paper===p).map(x=>`<option value="${esc(key(x))}">${esc(x.shape)} · rank ${esc(x.rank)} · ${esc(x.field)}</option>`).join('')}</optgroup>`).join('');
+  $('count').textContent=list.length+' schemes';
+  $('tabs').innerHTML=FEATURED.filter(f=>list.some(x=>key(x)===f.path)).map(f=>`<button type="button" data-k="${esc(f.path)}">${esc(f.tab)}</button>`).join('');
+  $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(b.dataset.k)});
+  $('pick').addEventListener('change',()=>go($('pick').value));
+  const root=document.querySelector('.band');
+  root.addEventListener('pointerover',e=>{const t=e.target.closest('[data-r]');if(t&&e.pointerType==='mouse')setSel(+t.dataset.r)});
+  root.addEventListener('pointerout',e=>{const t=e.target.closest('[data-r]');if(t&&e.pointerType==='mouse'&&!t.contains(e.relatedTarget))setSel(pin)});
+  const pick=(r,fromTile)=>{pin=pin===r?null:r;sel=-1;setSel(pin);
+    if(pin!=null&&fromTile){const row=document.querySelector(`#pb [data-r="${r}"]`),box=$('pb');box.scrollTop=row.offsetTop-box.offsetTop-box.clientHeight/3}};
+  root.addEventListener('click',e=>{const t=e.target.closest('[data-r]');if(t)pick(+t.dataset.r,!!t.closest('#tiles'))});
+  const bar=$('bar'),rowAt=e=>{const b=bar.getBoundingClientRect();return barGeo?Math.min(barGeo.R-1,Math.max(0,Math.floor((e.clientY-b.top)/barGeo.rh))):null};
+  bar.addEventListener('pointermove',e=>{if(e.pointerType==='mouse')setSel(rowAt(e))});
+  bar.addEventListener('pointerleave',()=>setSel(pin));
+  bar.addEventListener('click',e=>pick(rowAt(e),true));
+  const fig=$('fig');let drag=null;
+  fig.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY];fig.setPointerCapture(e.pointerId)});
+  fig.addEventListener('pointermove',e=>{if(!drag)return;V.th+=(e.clientX-drag[0])*.01;V.ph=Math.max(.12,Math.min(1.35,V.ph+(e.clientY-drag[1])*.006));drag=[e.clientX,e.clientY];redraw(true)});
+  const end=()=>{if(drag){drag=null;redraw()}};fig.addEventListener('pointerup',end);fig.addEventListener('pointercancel',end);
+  $('reset').addEventListener('click',()=>{V.th=.72;V.ph=.5;redraw()});
+  const ro=new ResizeObserver(()=>redraw());ro.observe(fig);ro.observe($('tw'));
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>redraw());
+  const mo=new MutationObserver(()=>redraw());mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+  window.addEventListener('hashchange',()=>go(decodeURIComponent(location.hash.slice(1))));
+  if(document.fonts)document.fonts.ready.then(()=>redraw());
+  await show(decodeURIComponent(location.hash.slice(1)));
+}catch(e){err(e)}})();
+}
+</script>
+</body>
+</html>

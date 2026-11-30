@@ -17,3 +17,6 @@ lean/.lake/
 __pycache__/
 *.pyc
 .venv/
+
+# Pages build output (scripts/build_site.sh)
+_site/
