@@ -1,6 +1,6 @@
 # Bilinear algorithms for structured matrix products of sizes 4 to 10, with Lean certificates
 
-**Draft, not released.** The tables will be updated before release.
+Release v1.6.0.
 Paper: [`paper.pdf`](paper.pdf) ([TeX](paper.tex)).
 
 **Category A** for the bounds of Table 1 and for `kt6 ≤ 55` (every one is a

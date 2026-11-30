@@ -19,6 +19,7 @@ it is proved by the Lean kernel is stated by its category (below).
 | [Erdős–Gyárfás](#erdősgyárfás-conjecture) | [Cycles of length 4, 8, 16 and 32 in censuses of cubic graphs](results/cubic-census-power-of-two-cycles/) | preprint, v1.2.0 | C | [PDF](results/cubic-census-power-of-two-cycles/paper.pdf) · [TeX](results/cubic-census-power-of-two-cycles/paper.tex) · [C++](results/cubic-census-power-of-two-cycles/src) · [Python](results/cubic-census-power-of-two-cycles/check_witnesses.py) · [Data](results/cubic-census-power-of-two-cycles/data) |
 | [Erdős–Gyárfás](#erdősgyárfás-conjecture) | [The smallest Tutte–Coxeter lifts without cycles of length 32](results/tutte-coxeter-lifts-without-32-cycles/) | preprint, v1.2.0 | B | [PDF](results/tutte-coxeter-lifts-without-32-cycles/paper.pdf) · [TeX](results/tutte-coxeter-lifts-without-32-cycles/paper.tex) · [Lean](lean/ErdosGyarfas/TutteCoxeter.lean) · [Python](results/tutte-coxeter-lifts-without-32-cycles/encode.py) · [Data](results/tutte-coxeter-lifts-without-32-cycles/data) |
 | [Structured matrix multiplication](#structured-matrix-multiplication) | [Bilinear algorithms for structured 6×6 matrix products, with Lean certificates](results/structured-matrix-products-n6/) | preprint, v1.3.0 | A (upper bounds) | [PDF](results/structured-matrix-products-n6/paper.pdf) · [TeX](results/structured-matrix-products-n6/paper.tex) · [Lean](lean/StructuredMM) · [Rust/CUDA](results/structured-matrix-products-n6/src) · [Data](results/structured-matrix-products-n6/data) |
+| [Structured matrix multiplication](#structured-matrix-multiplication) | [Bilinear algorithms for structured matrix products of sizes 4 to 10, with Lean certificates](results/structured-matrix-products-n4-10/) | preprint, v1.6.0 | A (Table 1) | [PDF](results/structured-matrix-products-n4-10/paper.pdf) · [TeX](results/structured-matrix-products-n4-10/paper.tex) · [Lean](lean/StructuredMM) · [Rust/CUDA](results/structured-matrix-products-n4-10/src) · [Data](results/structured-matrix-products-n4-10/data) |
 | [Octonion multiplication](#octonion-multiplication) | [An explicit rank-25 algorithm for octonion multiplication, with a Lean certificate](results/octonion-multiplication-rank-25/) | preprint, v1.5.1 | A | [PDF](results/octonion-multiplication-rank-25/paper.pdf) · [TeX](results/octonion-multiplication-rank-25/paper.tex) · [Lean](lean/OctonionMM) · [Rust/CUDA](results/octonion-multiplication-rank-25/src) · [Data](results/octonion-multiplication-rank-25/data) |
 
 **Categories.** **A**: every claim is proved by the Lean kernel; no external
@@ -206,6 +207,36 @@ the octonion product defined by Cayley–Dickson doubling.
 [Lean](lean/OctonionMM) ·
 [Rust/CUDA](results/octonion-multiplication-rank-25/src) ·
 [data](results/octonion-multiplication-rank-25/data)
+
+</td>
+</tr>
+<tr>
+<td width="42%" valign="top"><a href="results/structured-matrix-products-n4-10/paper.pdf"><img src="assets/structured-matrix-products-n4-10/page1.png" alt="First page of the paper"></a></td>
+<td valign="top">
+
+### [Bilinear algorithms for structured matrix products of sizes 4 to 10, with Lean certificates](results/structured-matrix-products-n4-10/paper.pdf)
+
+Structured matrix multiplication · category A (Table 1) · 6 pages · v1.6.0
+
+Seven entries of the ISSAC 2026 catalog of structured products improve at
+n = 4, 5. Five are below every published scheme over ℤ and over ℚ: **47** for
+two skew-symmetric 5×5 matrices (was 48), and **53**, **58**, **60**, **66**
+(were 54, 59, 64, 68). Two improve the published integer schemes: **41**
+(was 44) and **33** (was 35). The skew-symmetric Gram product at n = 6 drops
+from 57 to **55**.
+
+Explicit schemes for all 19 families of the catalog at n = 6, 7, 8 and for five
+of them at n = 9, 10, for example **243** instead of the naive 448 for a
+symmetric times a skew-symmetric 8×8 matrix. The improvements are theorems of
+the Lean kernel, as are two relations between families; the larger schemes are
+checked by an exact rational program.
+
+[PDF](results/structured-matrix-products-n4-10/paper.pdf) ·
+[TeX](results/structured-matrix-products-n4-10/paper.tex) ·
+[how it is checked](results/structured-matrix-products-n4-10/README.md) ·
+[Lean](lean/StructuredMM) ·
+[Rust/CUDA](results/structured-matrix-products-n4-10/src) ·
+[data](results/structured-matrix-products-n4-10/data)
 
 </td>
 </tr>
@@ -419,6 +450,26 @@ category-A witnesses are proved 2-connected.
 | R(ut6)&nbsp;≤&nbsp;**49**, coefficients ±1 | 50 (announced) | `ut6_rank_le_49` | U Vᵀ, U and V upper triangular |
 | R(uu6)&nbsp;≤&nbsp;**50**, coefficients ±1 | 51 (announced) | `uu6_rank_le_50` | upper triangular algebra |
 | R(wt5)&nbsp;≤&nbsp;**41**, coefficients ±1 | 44 over ℤ (40 over ℚ) | `wt5_rank_le_41` | |
+
+Sizes 4 to 10 (v1.6.0; `xy` is X(a)·Y(b) with kinds `g` general, `u` upper
+triangular, `s` symmetric, `w` skew-symmetric off the diagonal, `k`
+skew-symmetric; `xt` is the upper triangle of X(a)·X(b)ᵀ):
+
+| Bound | Previous | Lean theorem | Notes |
+|---|---|---|---|
+| R(kk5)&nbsp;≤&nbsp;**47** over ℤ[1/2] | 48 | `kk5_rank_le_47` | |
+| R(uw5)&nbsp;≤&nbsp;**53**, coefficients ±1 | 54 | `uw5_rank_le_53` | |
+| R(ss5)&nbsp;≤&nbsp;**58** over ℚ | 59 (58 announced over F₃) | `ss5_rank_le_58` | |
+| R(sw5)&nbsp;≤&nbsp;**60** over ℤ[1/2] | 64 (61 announced) | `sw5_rank_le_60` | |
+| R(ww5)&nbsp;≤&nbsp;**66** over ℚ | 68 (67 announced) | `ww5_rank_le_66` | |
+| R(sw4)&nbsp;≤&nbsp;**33**, coefficients ±1 | 35 over ℤ (31 over ℚ) | `sw4_rank_le_33` | |
+| R(kt6)&nbsp;≤&nbsp;**55**, coefficients ±1 | 57 (v1.3.0) | `kt6_rank_le_55` | |
+
+Table 2 of that paper gives schemes for all 19 families at n = 6, 7, 8 and five
+at n = 9, 10 (checked by an exact rational program, not in Lean). Lean also
+proves R(ug_n) = R(gt_n) for every n (`ug_gt_same_length`) and, for n ≤ 10,
+that deleting the diagonal of a `w`-type factor keeps the rank bound
+(`kg_le_wg`, `kk_le_ww`).
 
 Lower bounds (border rank, Koszul–Young flattenings, not formalized): st6, wt6
 ≥ 35; ut6, uu6 ≥ 30 (uu6 ≥ 36 for rank, Alder–Strassen); kt6 ≥ 26.
