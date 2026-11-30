@@ -234,8 +234,8 @@ lifting steps are nevertheless consistent; taking the free variables to be
 zero, we lifted the scheme to an integer scheme that is correct
 modulo~$3^{25}$. Over $\QQ_3$ the norm form is isotropic too (every
 quadratic form in at least five variables is), so the algebra is split there
-as well. We do not know whether this lift converges to a decomposition over
-the $3$-adic integers, or whether the scheme has a rational lift.
+as well. We do not know whether the scheme lifts to a decomposition over the
+$3$-adic integers, or to a rational one.
 
 \emph{Rank 25 over $\ZZ[1/2]$.} We descend one or two ranks at a time, always
 starting from a scheme with a rational lift, and without pooling, which in our
@@ -320,9 +320,9 @@ modulo $3$ decompose $\TO$ over $\FF_3$. The three theorems are
 Each is proved by exhibiting the list; the kernel evaluates every entry by
 \lean{decide +kernel}, one lemma per output coordinate (Lean \code{v4.36.0}).
 The statements bound only the number of terms; the coefficient sets stated in
-and after \cref{thm:main} are properties of the witnesses, which can be read
-off the generated modules and the scheme files (for~(b) every $c$ is $1$ and
-every vector entry is $\pm1$). No \lean{native\_decide}, no
+and after \cref{thm:main} are properties of the witnesses in the generated
+modules and scheme files (for~(b) every $c$ is $1$ and
+every nonzero vector entry is $\pm1$). No \lean{native\_decide}, no
 \lean{sorry}; \lean{\#print axioms} reports only the standard axioms
 \lean{propext} and \lean{Quot.sound}. In a mutation check, changing the
 coefficient $c$ of the first term of the rank-$25$ scheme from $1$ to $3$
