@@ -26,7 +26,6 @@
 \newcommand{\lean}[1]{{\ttfamily\let\_\leanus #1}}
 \newcommand{\code}[1]{\texttt{#1}}
 \newcommand{\R}{\operatorname{R}}
-\newcommand{\BR}{\underline{\operatorname{R}}}
 \newcommand{\QQ}{\mathbb{Q}}
 \newcommand{\ZZ}{\mathbb{Z}}
 \newcommand{\RR}{\mathbb{R}}
@@ -44,7 +43,7 @@
 \subjclass[2020]{68Q17, 15A69, 17A75, 68V15}
 \keywords{octonions, bilinear complexity, tensor rank, flip graphs, Hensel lifting, Lean 4}
 
-\date{29 November 2026}
+\date{30 November 2026}
 
 \begin{document}
 
@@ -165,8 +164,9 @@ so apart from the $25$ products only additions, doublings and one halving per
 output coordinate are needed. The scheme is not optimized for additions
 (about $240$ without common subexpressions, against $56$ for the naive
 method). For~(b) we do not know whether the algorithm of~\cite{CC15} uses only
-the coefficients $0,\pm1$. The $\FF_3$ scheme of~(c) has no lift even modulo
-$9$ (\cref{sec:method}); we do not know whether $\R_\QQ(\TO)<25$.
+the coefficients $0,\pm1$. We do not know whether the $\FF_3$ scheme of~(c)
+lifts to a rational scheme (\cref{sec:method}), nor whether
+$\R_\QQ(\TO)<25$.
 
 \begin{table}[tp]
 \centering
@@ -227,14 +227,19 @@ runs) produced no scheme of rank~$29$. This gives~(b).
 
 \emph{Rank 21 over $\FF_3$.} Starting from a rank-$30$ scheme read modulo~$3$,
 the search over $\FF_3$ reaches rank~$21$ in five seconds, which gives~(c).
-Several $\FF_3$ schemes of this descent do not lift: the schemes of ranks
-$21$ and $23$ have no lift even modulo $9$, and for ranks $22$ and $27$ our
-lifting path failed modulo $81$. At rank~$21$ the Jacobian of the equations
-($504$ unknowns, $512$ equations) has rank $433$ modulo~$3$.
+At rank~$21$ the Jacobian of the equations ($504$ unknowns, $512$
+equations) has rank $433$ modulo~$3$, so Hensel's lemma does not apply
+directly. With all $504$ coordinates free, the linear systems of the first $24$
+lifting steps are nevertheless consistent; taking the free variables to be
+zero, we lifted the scheme to an integer scheme that is correct
+modulo~$3^{25}$. Over $\QQ_3$ the norm form is isotropic too (every
+quadratic form in at least five variables is), so the algebra is split there
+as well. We do not know whether this lift converges to a decomposition over
+the $3$-adic integers, or whether the scheme has a rational lift.
 
 \emph{Rank 25 over $\ZZ[1/2]$.} We descend one or two ranks at a time, always
-starting from a scheme that does lift, and without pooling, which in our runs
-kept the walks among liftable schemes: $30\to28\to27\to\{26,25\}$. Each
+starting from a scheme with a rational lift, and without pooling, which in our
+runs kept the walks among such schemes: $30\to28\to27\to\{26,25\}$. Each
 $\FF_3$ scheme found is lifted $3$-adically with its support fixed, and the
 lift is turned into a rational scheme by rational
 reconstruction~\cite{GG13}, as in~\cite{KGP26}; a rational scheme is kept
@@ -267,8 +272,10 @@ algebra; over $\CC$ the octonions have zero divisors and the arguments do not
 apply. Over $\CC$, Koszul--Young flattenings~\cite{LO15}, computed as in our
 companion paper~\cite{Mar26} (random integer projections, ranks modulo the
 prime $4294967291$), give border rank at least $14$, hence $\R_\CC(\TO)\ge14$.
-All flattening matrices have full rank, so $14$ is the limit of this method
-here. We have not computed lower bounds over $\FF_3$.
+The flattening for $p$ needs a projection of the first factor to dimension
+$2p+1\le8$, so $p\le3$. For $p=2$ and $p=3$ the flattenings are
+$80\times80$ and $280\times280$ matrices of full rank, giving
+$\lceil80/6\rceil=280/20=14$, so $14$ is the limit of this method here. We have not computed lower bounds over $\FF_3$.
 
 \begin{question}
 Is $\R_\RR(\TO)=25$? Is there a rational scheme of rank $24$, or an integer
@@ -299,8 +306,8 @@ $D=\operatorname{lcm}_\rho d_\rho$ and $c_\rho=D/d_\rho$. The proposition
 c\,u\otimes v\otimes w=D\cdot\TO$ entry by entry; then $\TO=\sum
 (c/D)\,u\otimes v\otimes w$ over $\ZZ[1/D]$, and hence over every commutative
 ring in which $D$ is invertible. Here $D=2$ for~(a) and $D=1$ for~(b). The
-proposition \lean{IsSchemeMod} states instead that every entry of $\sum
-c\,u\otimes v\otimes w-\TO$ is divisible by $p$; for $p=3$ the terms read
+proposition \lean{IsSchemeMod} states that all indices are in range and that
+every entry of $\sum c\,u\otimes v\otimes w-\TO$ is divisible by $p$; for $p=3$ the terms read
 modulo $3$ decompose $\TO$ over $\FF_3$. The three theorems are
 \begin{flushleft}\footnotesize\ttfamily
 \hspace*{2em}theorem oct\_rank\_le\_25 :\\
@@ -311,7 +318,11 @@ modulo $3$ decompose $\TO$ over $\FF_3$. The three theorems are
 \hspace*{4em}$\exists$\,s : List Term, s.length = 21 $\wedge$ IsSchemeMod 8 8 8 3 s
 \end{flushleft}
 Each is proved by exhibiting the list; the kernel evaluates every entry by
-\lean{decide +kernel}, one lemma per output coordinate (Lean \code{v4.36.0}). No \lean{native\_decide}, no
+\lean{decide +kernel}, one lemma per output coordinate (Lean \code{v4.36.0}).
+The statements bound only the number of terms; the coefficient sets stated in
+and after \cref{thm:main} are properties of the witnesses, which can be read
+off the generated modules and the scheme files (for~(b) every $c$ is $1$ and
+every vector entry is $\pm1$). No \lean{native\_decide}, no
 \lean{sorry}; \lean{\#print axioms} reports only the standard axioms
 \lean{propext} and \lean{Quot.sound}. In a mutation check, changing the
 coefficient $c$ of the first term of the rank-$25$ scheme from $1$ to $3$
@@ -328,8 +339,10 @@ The data and code are in the repository
 \url{https://github.com/hipotures/conjectures}. The folder \code{results/octonion-multiplication-rank-25} holds this paper,
 the three scheme files (\code{data/}) and the source code (\code{src/}, Rust
 and CUDA): the search (\code{fmm gpu}), the independent checker
-(\code{fmm verify-struct}), the Lean generator (\code{fmm emit-lean}) and the
-Koszul--Young computation (\code{fmm koszul-bound}). The Lean library is
+(\code{fmm verify-struct}), the Lean generator (\code{fmm emit-lean}), the
+$3$-adic lifting of the $\FF_3$ scheme with all coordinates free
+(\code{fmm lift-oct}) and the Koszul--Young computation
+(\code{fmm koszul-bound}). The Lean library is
 \code{lean/OctonionMM} at the repository root; \code{lake build} in \code{lean}
 checks all proofs. Everything is in
 the public domain (CC0).
@@ -379,11 +392,6 @@ H.~Jain,
 arXiv:2608.16649 (2026); code at
 \url{https://github.com/hxrdxkxvxd/octonion-rank}.
 
-\bibitem{Kra69}
-R.~Krawczyk,
-\emph{Newton-Algorithmen zur Bestimmung von Nullstellen mit Fehlerschranken},
-Computing \textbf{4} (1969), 187--201.
-
 \bibitem{KM23}
 M.~Kauers and J.~Moosbauer,
 \emph{Flip graphs for matrix multiplication},
@@ -395,6 +403,11 @@ K.~Khoruzhii, P.~Gel\ss{} and S.~Pokutta,
 search}, Proc.\ ISSAC 2026, 227--236, doi:10.1145/3815436.3815455;
 arXiv:2511.10786.
 
+\bibitem{Kra69}
+R.~Krawczyk,
+\emph{Newton-Algorithmen zur Bestimmung von Nullstellen mit Fehlerschranken},
+Computing \textbf{4} (1969), 187--201.
+
 \bibitem{LO15}
 J.~M.~Landsberg and G.~Ottaviani,
 \emph{New lower bounds for the border rank of matrix multiplication},
@@ -405,14 +418,14 @@ A.~Marsza\l{}ek,
 \emph{Bilinear algorithms for structured $6\times6$ matrix products, with Lean
 certificates}, preprint (2026), doi:10.5281/zenodo.24662710.
 
-\bibitem{SV00}
-T.~A.~Springer and F.~D.~Veldkamp,
-\emph{Octonions, Jordan Algebras and Exceptional Groups}, Springer, 2000.
-
 \bibitem{Lean4}
 L.~de~Moura and S.~Ullrich,
 \emph{The Lean 4 theorem prover and programming language},
 CADE-28, LNCS 12699 (2021), 625--635.
+
+\bibitem{SV00}
+T.~A.~Springer and F.~D.~Veldkamp,
+\emph{Octonions, Jordan Algebras and Exceptional Groups}, Springer, 2000.
 
 \end{thebibliography}
 

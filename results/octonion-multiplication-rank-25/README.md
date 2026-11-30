@@ -23,12 +23,14 @@ coefficients 0, ±½, ±1, ±2 and is printed in full in Table 1 of the paper.
 | The Lean tensor is octonion multiplication | `lean/OctonionMM/Basic.lean` defines the product by Cayley–Dickson doubling and proves N(xy) = N(x)N(y) on an integer example, non-commutativity and non-associativity |
 | The same, outside Lean | exact rational checker `fmm verify-struct oct 8` ([`src/rs/structcheck.rs`](src/rs/structcheck.rs)), which builds the tensor by doubling, independently of the sign table used by the search (modulo 3 for the F₃ scheme) |
 | Lower bound over ℂ (border rank ≥ 14) | `fmm koszul-bound oct 8`, Koszul–Young flattenings; not formalized |
+| The F₃ scheme lifts 3-adically to an integer scheme correct modulo 3²⁵ (all coordinates free; Jacobian rank 433 of 512, so not a proof of a lift to ℤ₃ or ℚ) | `fmm lift-oct` ([`src/rs/octlift.rs`](src/rs/octlift.rs)); not formalized |
 
 ## Data and code
 
-[`data/`](data/) holds the three schemes, one term per line: `u | v | w` with
-rational entries (`oct_r25_z12`) or strings over `+`, `-`, `0`
-(`oct_r30_zt` over ℤ, `oct_r21_f3` over F₃).
+[`data/`](data/) holds the three schemes, one term per line:
+`idx: u | v | w` with comma-separated rational entries (`oct_r25_z12`), or
+`idx: u v w` with strings over `+`, `-`, `0` (`oct_r30_zt` over ℤ,
+`oct_r21_f3` over F₃).
 
 [`src/`](src/) is the program `fmm` (Rust; the search kernels are CUDA):
 
@@ -38,6 +40,7 @@ rational entries (`oct_r25_z12`) or strings over `+`, `-`, `0`
 | `fmm verify-struct oct 8 FILE` | independent exact check of a scheme against the tensor |
 | `fmm emit-lean oct 8 FILE NAME` | writes the Lean module of a scheme (`lean/OctonionMM/*.lean`) |
 | `fmm koszul-bound oct 8` | Koszul–Young lower bound |
+| `fmm lift-oct FILE [STEPS]` | 3-adic lifting of an F₃ scheme with all coordinates free |
 | `fmm showcase-oct data/ OUT` | the README images |
 
 ## Reproduce
@@ -50,6 +53,7 @@ B=target/release/fmm
 $B verify-struct oct 8 ../data/oct_r25_z12.scheme.txt     # mismatches=0
 $B emit-lean oct 8 ../data/oct_r25_z12.scheme.txt oct_r25 # identical to lean/OctonionMM/OctR25.lean
 $B koszul-bound oct 8                                     # 14
+$B lift-oct ../data/oct_r21_f3.scheme.txt                 # ... modulo 3^25: true
 ```
 
 `cargo build --release` (default feature `gpu`) also builds the CUDA search and
