@@ -216,7 +216,8 @@ the octonion product defined by Cayley–Dickson doubling.
 
 ### [Bilinear algorithms for structured matrix products of sizes 4 to 10, with Lean certificates](results/structured-matrix-products-n4-10/paper.pdf)
 
-Structured matrix multiplication · category A (Table 1) · 6 pages · v1.6.0
+Structured matrix multiplication · category A (Table 1) · 6 pages ·
+[v1.6.0, doi:10.5281/zenodo.24688884](https://doi.org/10.5281/zenodo.24688884)
 
 Seven entries of the ISSAC 2026 catalog of structured products improve at
 n = 4, 5. Five are below every published scheme over ℤ and over ℚ: **47** for
