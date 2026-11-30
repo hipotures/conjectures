@@ -1,0 +1,409 @@
+\pdfoutput=1
+\documentclass[11pt]{amsart}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=1.15in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage[section]{placeins}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage{orcidlink}
+\usepackage[capitalise,nameinlink]{cleveref}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{question}[theorem]{Question}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\leanus}{\textunderscore\allowbreak}
+\newcommand{\lean}[1]{{\ttfamily\let\_\leanus #1}}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\R}{\operatorname{R}}
+\newcommand{\QQ}{\mathbb{Q}}
+\newcommand{\ZZ}{\mathbb{Z}}
+\newcommand{\FF}{\mathbb{F}}
+\newcommand{\fm}[1]{\mathsf{#1}}
+
+\title[Structured matrix products of sizes 4 to 10]{Bilinear algorithms for structured matrix\\ products of sizes 4 to 10, with Lean certificates}
+
+\author[A. Marsza\l{}ek]{Andrzej Marsza\l{}ek\,\orcidlink{0009-0006-6148-2965}}
+\address{Independent Researcher}
+\urladdr{https://github.com/hipotures/conjectures}
+
+\subjclass[2020]{68Q17, 15A69, 68W30, 68V15}
+\keywords{bilinear complexity, tensor rank, structured matrix multiplication, triangular, symmetric and skew-symmetric matrices, flip graphs, Hensel lifting, Lean 4}
+
+\date{Draft, 30 November 2026}
+
+\begin{document}
+
+\begin{abstract}
+Khoruzhii, Gel\ss{} and Pokutta published bilinear algorithms for $19$
+families of products of structured $n\times n$ matrices (triangular,
+symmetric, skew-symmetric and general factors) for $2\le n\le5$. We improve
+seven of their entries. Five are below every published scheme over $\ZZ$ and
+over $\QQ$: $47$ instead of $48$ for the product of two skew-symmetric
+$5\times5$ matrices, and $53$, $58$, $60$, $66$ instead of $54$, $59$, $64$,
+$68$ for four further families at $n=5$. Two are below the published integer
+schemes only: $41$ instead of $44$ and $33$ instead of $35$. We also give
+explicit schemes for all $19$ families at $n=6,7,8$ and for five of them at
+$n=9,10$, for example $244$ instead of the naive $448$ for the product of a
+symmetric and a skew-symmetric $8\times8$ matrix. Every scheme is checked by an
+exact rational program that builds the tensor from the matrix definition, and
+the seven improvements, together with a rank-$55$ scheme for the skew-symmetric
+family at $n=6$, are theorems of the Lean~4 kernel. Two relations between
+families are proved in Lean: the triangular-times-general product and the
+general Gram-type product have the same tensor up to an exchange of two modes,
+for every $n$, and deleting the diagonal of a $w$-type factor maps schemes of
+one family to schemes of another.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+
+Let $K$ be a commutative ring. A bilinear algorithm for a bilinear map
+$\varphi\colon K^{p}\times K^{q}\to K^{s}$ computes $r$ products
+$m_\rho=\ell_\rho(a)\,\ell'_\rho(b)$ of linear forms and returns linear
+combinations of them; the least such $r$ is the tensor rank $\R_K(T)$ of the
+coefficient tensor $T\in K^{p}\otimes K^{q}\otimes K^{s}$. If $T$ has entries
+in $\ZZ$ and a decomposition has coefficients in $\ZZ[1/D]$, it is valid over
+every commutative ring in which $D$ is invertible.
+
+Khoruzhii, Gel\ss{} and Pokutta~\cite{KGP26} ran flip-graph
+search~\cite{KM23,AIH24} on the tensors of products of structured matrices and
+published schemes for $2\le n\le5$~\cite{flipcpd}. In an earlier
+paper~\cite{Mar26} we extended five of their families to $n=6$. Here we treat
+all $19$ families of the catalog and improve seven published entries at
+$n=4,5$ (\cref{tab:small}). An open pull request to the catalog's
+repository~\cite{flipcpdpr} announces, without scheme files, ranks for three
+families at $n=5$ and four at $n=6$; we compare with them as well. For $n\ge7$
+we know of no published scheme for any of these families.
+
+\section{The tensors}\label{sec:tensors}
+
+For a parameter vector $p$ let $X(p)$ be an $n\times n$ matrix of one of the
+following kinds, with the conventions and parameter orders of the catalog
+generator~\cite{flipcpd}: general ($\fm g$, $n^2$ parameters); upper
+triangular ($\fm u$) and lower triangular ($\fm l$); symmetric ($\fm s$);
+\emph{$w$-type} ($\fm w$: $X_{ij}=p_{ij}$ for $i\le j$ and $X_{ji}=-p_{ij}$
+for $i<j$, skew-symmetric off the diagonal with a free diagonal); and
+skew-symmetric ($\fm k$, zero diagonal). Kinds $\fm u,\fm l,\fm s,\fm w$ have
+$n(n+1)/2$ parameters and $\fm k$ has $n(n-1)/2$.
+
+\begin{definition}
+For kinds $\fm x,\fm y$ the tensor $\fm{xy}_n$ is the coefficient tensor of
+$(a,b)\mapsto X(a)\,Y(b)$, with $X$ of kind $\fm x$, $Y$ of kind $\fm y$ and
+all $n^2$ entries of the product as outputs. For a kind $\fm x$ the tensor
+$\fm{xt}_n$ is the coefficient tensor of $(a,b)\mapsto\bigl(X(a)\,X(b)^{\mathsf
+T}\bigr)_{ik}$, $0\le i\le k<n$, with both factors of kind $\fm x$. The tensor
+$\fm{uu}_n$ is that of $(a,b)\mapsto(X(a)X(b))_{ik}$, $i\le k$, with both
+factors upper triangular.
+\end{definition}
+
+The $19$ families of the catalog are $\fm{ut}$, $\fm{st}$, $\fm{wt}$,
+$\fm{kt}$, $\fm{gt}$, $\fm{uu}$ and the products $\fm{ug}$ (triangular times
+general, as in TRMM), $\fm{ul}$, $\fm{us}$, $\fm{uk}$, $\fm{uw}$, $\fm{sg}$
+(symmetric times general, as in SYMM), $\fm{ss}$, $\fm{sw}$, $\fm{sk}$,
+$\fm{wg}$, $\fm{ww}$, $\fm{kg}$, $\fm{kk}$; $\fm{gt}$ is the bilinear form of
+SYRK. Each is a bilinear map in two independent parameter
+vectors; for example $\fm{ss}_n$ is the product of two different symmetric
+matrices, not the square of one. Every entry of these tensors is $0$ or
+$\pm1$, and the naive algorithm uses one product per nonzero entry; the
+numbers are in \cref{tab:catalog}.
+
+To make sure that our tensors are the catalogued ones, our checker
+(\cref{sec:method}) verifies the published schemes for $\fm{kk}_5$,
+$\fm{ss}_5$, $\fm{sw}_4$, $\fm{sw}_5$, $\fm{uw}_5$, $\fm{wt}_5$ and
+$\fm{ww}_5$ (twelve files, over $\ZZ$ and over $\QQ$) with no mismatch; a
+decomposition of their tensor whose terms sum to ours shows that the two
+tensors are equal. The same was done in~\cite{Mar26} for $\fm{ut},\fm{st},
+\fm{kt}$ and~$\fm{wt}$.
+
+\section{Results}
+
+\begin{table}[ht]
+\centering
+\caption{Improvements at $n=4,5$. ``Published'' is the smallest rank among
+the scheme files of the catalog~\cite{flipcpd} (commit \code{9eeb17f4}) with
+coefficients in $\ZZ$, respectively in $\QQ$ (integer schemes included);
+``PR'' is the rank announced without scheme in~\cite{flipcpdpr}. The ring is
+the one over which our scheme is exact.}
+\label{tab:small}
+{\small
+\begin{tabular}{@{}llrrrrrll@{}}
+\toprule
+tensor & format & naive & \multicolumn{2}{c}{published} & PR & this work & ring & Lean theorem\\
+ & & & $\ZZ$ & $\QQ$ & & & &\\
+\midrule
+$\fm{kk}_5$ & $10\times10\times25$ & 80 & 48 & 48 & & \textbf{47} & $\ZZ[1/2]$ & \lean{kk5\_rank\_le\_47}\\
+$\fm{uw}_5$ & $15\times15\times25$ & 75 & 54 & 54 & & \textbf{53} & $\{-1,0,1\}$ & \lean{uw5\_rank\_le\_53}\\
+$\fm{ss}_5$ & $15\times15\times25$ & 125 & 59 & 59 & 58 ($\FF_3$) & \textbf{58} & $\ZZ[1/m_1]$ & \lean{ss5\_rank\_le\_58}\\
+$\fm{sw}_5$ & $15\times15\times25$ & 125 & 64 & 64 & 61 & \textbf{60} & $\ZZ[1/2]$ & \lean{sw5\_rank\_le\_60}\\
+$\fm{ww}_5$ & $15\times15\times25$ & 125 & 68 & 68 & 67 & \textbf{66} & $\ZZ[1/m_2]$ & \lean{ww5\_rank\_le\_66}\\
+\midrule
+$\fm{wt}_5$ & $15\times15\times15$ & 75 & 44 & 40 & 40 & \textbf{41} & $\{-1,0,1\}$ & \lean{wt5\_rank\_le\_41}\\
+$\fm{sw}_4$ & $10\times10\times16$ & 64 & 35 & 31 & & \textbf{33} & $\{-1,0,1\}$ & \lean{sw4\_rank\_le\_33}\\
+\bottomrule
+\end{tabular}}
+
+\smallskip
+{\footnotesize $m_1=2\cdot5\cdot7\cdot19\cdot31$, $m_2=2\cdot7\cdot23\cdot89$.}
+\end{table}
+
+\begin{theorem}\label{thm:small}
+Over every commutative ring in which the denominators of \cref{tab:small} are
+invertible,
+\[
+\R(\fm{kk}_5)\le47,\quad \R(\fm{uw}_5)\le53,\quad \R(\fm{ss}_5)\le58,\quad
+\R(\fm{sw}_5)\le60,\quad \R(\fm{ww}_5)\le66,
+\]
+and over every commutative ring $\R(\fm{wt}_5)\le41$, $\R(\fm{sw}_4)\le33$
+and $\R(\fm{kt}_6)\le55$.
+\end{theorem}
+
+\begin{proof}
+Explicit schemes, checked by the Lean kernel (\cref{sec:lean}) and by the
+exact rational checker of \cref{sec:method}.
+\end{proof}
+
+The first five bounds are below every published scheme over $\ZZ$ and over
+$\QQ$. For $\fm{ss}_5$ the announced value $58$~\cite{flipcpdpr} is a rank
+over $\FF_3$, which does not bound the rank over $\QQ$; our scheme is exact
+over $\ZZ[1/m_1]$. For $\fm{wt}_5$ and $\fm{sw}_4$ the published rational
+schemes ($40$ and $31$) remain better; our schemes are better among those with
+integer coefficients. The bound $\R(\fm{wt}_5)\le41$ was given
+in~\cite{Mar26}; $\R(\fm{kt}_6)\le55$ improves the bound $57$ given there.
+
+\begin{table}[ht]
+\centering
+\caption{Upper bounds for $n=6,\dots,10$. Plain entries: schemes with integer
+coefficients (exact over $\ZZ$). ${}^\dagger$: exact over $\ZZ[1/2]$;
+${}^\ddagger$: exact over $\ZZ[1/m]$ for an $m$ with an odd prime factor (over
+$\QQ$). In parentheses: our best scheme with integer coefficients, when it is
+larger. The second column is the naive number of products. Empty cells were
+not attempted.}
+\label{tab:catalog}
+{\small
+\begin{tabular}{@{}llrrrrr@{}}
+\toprule
+tensor & naive & $n=6$ & $n=7$ & $n=8$ & $n=9$ & $n=10$\\
+\midrule
+\code{ut} & $\tbinom{n+2}{3}$ & 49 & 74 & 105 & 149 & 190\\
+\code{st} & $n^2(n+1)/2$ & 56$^{\dagger}$ & 93$^{\ddagger}$\,(100) & 174$^{\ddagger}$ & 258$^{\ddagger}$ & 337$^{\dagger}$\\
+\code{wt} & $n^2(n+1)/2$ & 68$^{\ddagger}$ & 105 & 172$^{\dagger}$ & 270$^{\ddagger}$ & 356$^{\ddagger}$\\
+\code{kt} & $n^2(n-1)/2$ & 55 & 97 & 157$^{\ddagger}$ & 243$^{\ddagger}$ & 326\\
+\code{gt} & $n^2(n+1)/2$ & 106$^{\ddagger}$\,(112) & 176$^{\dagger}$ & 234 &  & \\
+\code{uu} & $\tbinom{n+2}{3}$ & 50 & 74 & 105$^{\ddagger}$\,(106) & 150$^{\dagger}$ & 190\\
+\midrule
+\code{ug} & $n^2(n+1)/2$ & 106$^{\ddagger}$\,(110) & 176$^{\dagger}$ & 234 &  & \\
+\code{ul} & $n(n+1)(2n+1)/6$ & 79 & 127 & 171 &  & \\
+\code{us} & $n^2(n+1)/2$ & 86 & 135 & 199 &  & \\
+\code{uk} & $n(n^2-1)/2$ & 82$^{\dagger}$\,(83) & 134 & 195 &  & \\
+\code{uw} & $n^2(n+1)/2$ & 88$^{\ddagger}$\,(89) & 137$^{\ddagger}$\,(138) & 200 &  & \\
+\code{sg} & $n^3$ & 126 & 196 & 292 &  & \\
+\code{ss} & $n^3$ & 101 & 194 & 286 &  & \\
+\code{sw} & $n^3$ & 117$^{\ddagger}$\,(118) & 184 & 284 &  & \\
+\code{sk} & $n^2(n-1)$ & 89$^{\ddagger}$\,(100) & 161 & 244 &  & \\
+\code{wg} & $n^3$ & 126 & 196 & 291 &  & \\
+\code{ww} & $n^3$ & 116$^{\dagger}$\,(119) & 183 & 273 &  & \\
+\code{kg} & $n^2(n-1)$ & 126 & 196 & 291 &  & \\
+\code{kk} & $n(n-1)^2$ & 99 & 169 & 280$^{\dagger}$\,(286) &  & \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{theorem}\label{thm:catalog}
+For every entry $r$ of \cref{tab:catalog}, the tensor has a decomposition
+with $r$ terms over the ring indicated there.
+\end{theorem}
+
+\begin{proof}
+Explicit schemes (\cref{sec:data}), each checked by the exact rational
+checker of \cref{sec:method}. These bounds, except $\R(\fm{kt}_6)\le55$ and
+those already proved in~\cite{Mar26} ($\fm{st}_6$, $\fm{wt}_6$, $\fm{ut}_6$,
+$\fm{uu}_6$), are not formalized in Lean.
+\end{proof}
+
+At $n=6$, our values for $\fm{ut},\fm{uu},\fm{st},\fm{wt}$ are $1$, $1$, $7$
+and $9$ below the ranks announced in~\cite{flipcpdpr} (over $\ZZ$, $\ZZ$,
+$\QQ$, $\QQ$); the other $15$ families at $n=6$ and all families for $n\ge7$
+have, to our knowledge, no published value. The catalogued ranks of $\fm{st}_n$
+over $\QQ$ for $n=2,\dots,5$ are $\binom{n+2}{3}$, and~\cite{Mar26} found
+$\binom83=56$ at $n=6$; at $n=7$ our best value, $93$, is above $\binom93=84$.
+The equalities $\R(\fm{ug}_n)=\R(\fm{gt}_n)$ in the table are an instance of
+\cref{prop:relations}\,(a); the values for $\fm{kg}_n$ come from those of
+$\fm{wg}_n$ by \cref{prop:relations}\,(b).
+
+\section{Two relations between families}
+
+\begin{proposition}\label{prop:relations}
+Let $n\ge1$ and let $K$ be a commutative ring.
+\begin{enumerate}[nosep,label=\textup{(\alph*)}]
+\item $(\fm{gt}_n)_{x,y,z}=(\fm{ug}_n)_{z,y,x}$ for all indices, so
+  $\R_K(\fm{ug}_n)=\R_K(\fm{gt}_n)$.
+\item $\R_K(\fm{kg}_n)\le\R_K(\fm{wg}_n)$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(a) Index a general matrix by $(i,k)\mapsto in+k$ and an upper triangular one
+by the packed index of $(i,j)$, $i\le j$. A nonzero entry of $\fm{gt}_n$ comes
+from $G(a)_{ij}G(b)_{kj}$ contributing to output $(i,k)$, $i\le k$: it sits at
+$x=(i,j)$, $y=(k,j)$, $z=(i,k)$. A nonzero entry of $\fm{ug}_n$ comes from
+$U(a)_{ik}G(b)_{kj}$ contributing to output $(i,j)$: it sits at $(i,k)$,
+$(k,j)$, $(i,j)$ with $i\le k$. Exchanging the first and third positions in
+the second description gives exactly the first, and all nonzero entries of
+both tensors are~$1$. Exchanging the first and third factors of every term
+therefore maps decompositions of one tensor to decompositions of the other.
+
+(b) Setting the diagonal parameters of a $w$-type matrix to zero leaves a
+skew-symmetric matrix with the same off-diagonal parameters. So $\fm{kg}_n$ is
+the restriction of $\fm{wg}_n$ to the off-diagonal parameters of the first
+factor, and restricting the first factor of every term of a decomposition of
+$\fm{wg}_n$ gives a decomposition of $\fm{kg}_n$.
+\end{proof}
+
+In Lean, (a) is the theorem \lean{T\_gt\_eq\_TP\_ug} for every $n$, with
+\lean{ug\_gt\_same\_length} for schemes; (b) is \lean{kg\_le\_wg} for $2\le
+n\le10$, where the renumbering of the parameters is checked by the kernel for
+each $n$.
+
+\section{Method}\label{sec:method}
+
+\emph{Search.} As in~\cite{Mar26}, we run the flip graph of Kauers and
+Moosbauer~\cite{KM23} with reductions and plus transitions~\cite{AIH24} on
+thousands of random walks on a GPU (NVIDIA RTX~4090 and RTX~4070~Ti), over
+$\FF_2$, over $\FF_3$, or directly over $\{-1,0,1\}$ with exact integer
+arithmetic. Schemes over $\FF_2$ and $\FF_3$ are lifted $2$-adically or
+$3$-adically by Hensel lifting with their support fixed and turned into
+rational schemes by rational reconstruction, as in~\cite{KGP26}; a scheme is
+kept only if it is exact over $\QQ$. Starting points other than the naive
+scheme were published catalog schemes read modulo~$3$, our own schemes of
+neighbouring formats, schemes for size $n$ built from blocks of size $n-1$ or
+$n/2$, and, for $\fm{kg}_n$, the restriction of \cref{prop:relations}\,(b).
+
+\emph{Independent check.} A separate program (\code{fmm verify-struct})
+builds each tensor from the matrix definition, without code shared with the
+search, and expands every scheme in exact rational arithmetic. It reports the
+number of nonzero tensor entries, which gives the naive column of
+\cref{tab:catalog}, and the denominators of the scheme, which give its ring.
+All $86$ scheme files published with this paper pass it, as do the twelve
+published catalog schemes of \cref{sec:tensors}.
+
+\section{Lean certificates}\label{sec:lean}
+
+The library \lean{StructuredMM} (Lean~4 core only~\cite{Lean4}, no Mathlib)
+was described in~\cite{Mar26}. Its file \code{Basic.lean} defines the entry
+map \lean{ent} of each kind and the tensors $\fm{xt}_n$ and $\fm{uu}_n$. We
+add the file \code{Product.lean}, which defines the tensor of a product of two
+kinds,
+\[
+  \text{\lean{TP}}\;n\;\kappa_1\;\kappa_2\;\alpha\;\beta\;\gamma
+  =\sum_{j<n}\operatorname{coef}_{\kappa_1}(\lfloor\gamma/n\rfloor,j,\alpha)\,
+  \operatorname{coef}_{\kappa_2}(j,\gamma\bmod n,\beta)\qquad(\gamma<n^2),
+\]
+where $\operatorname{coef}_\kappa(r,c,q)$ is the coefficient of $p_q$ in
+$X(p)_{rc}$, and the proposition \lean{IsSchemeP}: all indices of a list of
+integer terms $c\,u\otimes v\otimes w$ are in range and $\sum
+c\,u\otimes v\otimes w=D\cdot\text{\lean{TP}}$ entry by entry. Rational terms
+are made integral by clearing denominators as in~\cite{Mar26}; $D=2$ for
+$\fm{kk}_5$, $2^{15}$ for $\fm{sw}_5$, $2^{14}\cdot5\cdot7\cdot19\cdot31^2$ for
+$\fm{ss}_5$, $2^{13}\cdot7\cdot23\cdot89$ for $\fm{ww}_5$ and $1$ for
+$\fm{uw}_5$, $\fm{sw}_4$ and $\fm{kt}_6$. The seven new theorems have the
+form
+\begin{center}
+\lean{theorem kk5\_rank\_le\_47 : $\exists$ s : List Term, s.length = 47 $\wedge$}\\
+\lean{\ \ IsSchemeP 5 .skew .skew 10 10 25 2 s}
+\end{center}
+(\lean{IsScheme 6 .skew true 15 15 21 1 s} for $\fm{kt}_6$) and are proved by
+exhibiting the list; the kernel evaluates every entry by \lean{decide},
+one lemma per output coordinate. Each module is checked in $4$ to $26$
+seconds with at most $0.9$\,GB of memory. In a mutation check, changing the
+coefficient $c$ of one term of the $\fm{kk}_5$ scheme from $1$ to $3$ made the
+kernel reject exactly the $8$ output lemmas touched by that term's factor~$w$.
+
+The file \code{Iso.lean} proves \cref{prop:relations}. Part (a),
+\lean{T\_gt\_eq\_TP\_ug}, is proved for every $n$ by reasoning about the
+sums (a brute-force \lean{decide} at $n=6$ already needs $15$\,GB of memory).
+Part (b) reduces, for every $n$, to a statement \lean{CoefDrop n} about the
+coefficients of the two kinds, which the kernel checks for $n=2,\dots,10$.
+
+No \lean{sorry}, no \lean{native\_decide}; \lean{\#print axioms} reports only
+\lean{propext} and \lean{Quot.sound} for every theorem named here. The scheme
+modules are generated from the scheme files by our program (\code{fmm
+emit-lean}); the generated list enters only the proof, so the trusted part is
+\code{Basic.lean}, \code{Product.lean}, the theorem statements and the Lean
+kernel.
+
+\section{Data and reproduction}\label{sec:data}
+
+Everything is in the repository
+\url{https://github.com/hipotures/conjectures}. Its folder
+\begin{center}
+\code{results/structured-matrix-products-n4-10}
+\end{center}
+holds this paper, the $86$ scheme files (\code{data/}, one term per line) and the source code
+(\code{src/}, Rust and CUDA): the search (\code{fmm gpu}), the checker
+(\code{fmm verify-struct}) and the Lean generator (\code{fmm emit-lean}). The
+Lean library is \code{lean/StructuredMM}; \code{lake build} checks all proofs.
+Everything is in the public domain (CC0). This is a draft; the tables will be
+updated before release.
+
+\section*{Use of AI tools}
+This work was carried out with substantial assistance from AI systems.
+Gemini~4~Neon (Google) wrote and ran the search, the checker and the Lean
+generator. Claude Opus~5.5 (Anthropic) was used to write the text, the Lean
+files \code{Product.lean} and \code{Iso.lean}, and the extension of the
+checker and the Lean generator to products of two kinds. AI systems are not
+authors of this paper. The author takes responsibility for the content and for
+the attribution of prior work.
+
+\begin{thebibliography}{99}
+
+\bibitem{AIH24}
+Y.~Arai, Y.~Ichikawa and K.~Hukushima,
+\emph{Adaptive flip graph algorithm for matrix multiplication},
+Proc.\ ISSAC 2024; arXiv:2312.16960.
+
+\bibitem{KM23}
+M.~Kauers and J.~Moosbauer,
+\emph{Flip graphs for matrix multiplication},
+Proc.\ ISSAC 2023, 381--388; arXiv:2212.01175.
+
+\bibitem{KGP26}
+K.~Khoruzhii, P.~Gel\ss{} and S.~Pokutta,
+\emph{Faster algorithms for structured matrix multiplication via flip graph
+search}, Proc.\ ISSAC 2026, 227--236, doi:10.1145/3815436.3815455;
+arXiv:2511.10786.
+
+\bibitem{flipcpd}
+K.~Khoruzhii et al.,
+\emph{flip-cpd}, \url{https://github.com/khoruzhii/flip-cpd}, commit
+\code{9eeb17f4}.
+
+\bibitem{flipcpdpr}
+\emph{flip-cpd}, pull request~\#1 (open, accessed 30 November 2026),
+\url{https://github.com/khoruzhii/flip-cpd/pull/1}.
+
+\bibitem{Mar26}
+A.~Marsza\l{}ek,
+\emph{Bilinear algorithms for structured $6\times6$ matrix products, with Lean
+certificates}, preprint (2026), doi:10.5281/zenodo.24662710.
+
+\bibitem{Lean4}
+L.~de~Moura and S.~Ullrich,
+\emph{The Lean 4 theorem prover and programming language},
+CADE-28, LNCS 12699 (2021), 625--635.
+
+\end{thebibliography}
+
+\end{document}
