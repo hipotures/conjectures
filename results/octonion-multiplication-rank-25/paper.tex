@@ -16,6 +16,7 @@
 \newtheorem{theorem}{Theorem}[section]
 \newtheorem{lemma}[theorem]{Lemma}
 \newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
 \newtheorem{question}[theorem]{Question}
 \theoremstyle{definition}
 \newtheorem{definition}[theorem]{Definition}
@@ -64,7 +65,10 @@ rank-$21$ decomposition over $\FF_3$, where the algebra is split. The schemes
 were found by flip-graph search on a GPU over $\{-1,0,1\}$ and $\FF_3$ with
 $3$-adic Hensel lifting. Each of the three bounds rests on an integer identity
 checked by the Lean~4 kernel, with the product defined by Cayley--Dickson
-doubling.
+doubling. Finally, we note that the octonions split over $\QQ_\ell$ for every
+prime $\ell$, so the tensor is the same as that of the split octonions at
+every finite place: modular search with $\ell$-adic lifting cannot tell the
+two algebras apart, and only the real place can.
 \end{abstract}
 
 \maketitle
@@ -125,7 +129,8 @@ $\FF_p$ for odd $p$ the same tensor describes the split octonion algebra: the
 norm form is nondegenerate and isotropic there (over $\FF_p$ every quadratic
 form in at least three variables is isotropic, by Chevalley--Warning; over
 $\FF_3$, $1+1+1=0$), and a composition algebra with isotropic norm is
-split~\cite{SV00}.
+split~\cite{SV00}. The same holds over $\QQ_\ell$ for every prime $\ell$
+(\cref{sec:local}).
 
 \section{Results}
 
@@ -150,8 +155,13 @@ scheme for~(a) is in \cref{tab:scheme}; the others are in the repository
 (\cref{sec:data}).
 \end{proof}
 
-Together with~\cite{Jai26}, \mbox{$18\le\R_\RR(\TO)\le25$}; the upper bound is
-now realized by an explicit rational algorithm. In the scheme of
+Together with~\cite{Jai26},
+\[
+  18\le\R_\RR(\TO)\le\R_\QQ(\TO)\le\R_{\ZZ[1/2]}(\TO)\le25,
+\]
+since a decomposition over a ring is also one over every larger ring. Jain's
+upper bound is an existence proof over $\RR$; here it is realized by an
+explicit algorithm over $\ZZ[1/2]$. In the scheme of
 \cref{tab:scheme} the factors $u_\rho$ have entries in $\{0,\pm1\}$, the
 factors $v_\rho$ in $\{0,\pm1,\pm2\}$ (one entry $2$ and one $-2$), and the
 factors $w_\rho$ in $\{0,\pm\tfrac12,\pm1\}$; $295$ of the $600$ entries are
@@ -232,9 +242,8 @@ equations) has rank $433$ modulo~$3$, so Hensel's lemma does not apply
 directly. With all $504$ coordinates free, the linear systems of the first $24$
 lifting steps are nevertheless consistent; taking the free variables to be
 zero, we lifted the scheme to an integer scheme that is correct
-modulo~$3^{25}$. Over $\QQ_3$ the norm form is isotropic too (every
-quadratic form in at least five variables is), so the algebra is split there
-as well. We do not know whether the scheme lifts to a decomposition over the
+modulo~$3^{25}$. Over $\QQ_3$ the algebra is split as well
+(\cref{sec:local}). We do not know whether the scheme lifts to a decomposition over the
 $3$-adic integers, or to a rational one.
 
 \emph{Rank 25 over $\ZZ[1/2]$.} We descend one or two ranks at a time, always
@@ -264,6 +273,59 @@ $\FF_3$ scheme it compares modulo~$3$. Its test suite checks that the
 doubling gives the search's sign table and the norm identity on an integer
 example.
 
+\section{Local structure}\label{sec:local}
+
+Over $\QQ$ the norm $N(x)=\sum_i x_i^2$ is positive definite, so $\OO_\QQ$,
+the algebra $\QQ^8$ with the product of \cref{sec:tensor}, has no zero
+divisors. Over the $\ell$-adic numbers this property is lost for every
+prime $\ell$. We write $T_{\mathrm s}$ for the structure tensor of the
+split octonion algebra (Zorn's vector-matrix algebra~\cite{SV00}).
+
+\begin{proposition}\label{prop:local}
+Let $\ell$ be a prime. Then $\OO_\QQ\otimes_\QQ\QQ_\ell$ is the split
+octonion algebra over $\QQ_\ell$, and $\TO$ lies in the orbit of
+$T_{\mathrm s}$ under $\mathrm{GL}_8(\QQ_\ell)^3$. Consequently
+\[
+  \R_\QQ(\TO)\ \ge\ \R_{\QQ_\ell}(\TO)\ =\ \R_{\QQ_\ell}(T_{\mathrm s}).
+\]
+\end{proposition}
+
+\begin{proof}
+$N$ is a nondegenerate quadratic form in $8\ge5$ variables, so it is
+isotropic over $\QQ_\ell$~\cite[Ch.~IV, \S2]{Ser73}. An octonion algebra
+whose norm is isotropic is split, and over a field the split octonion algebra
+is unique up to isomorphism~\cite[Ch.~1]{SV00}. If $\varphi$ is an algebra
+isomorphism with matrix $P$ in the chosen bases, the structure tensors are
+related by the action of $(P^{-\mathsf T},P^{-\mathsf T},P)$, which preserves
+rank; and rank does not increase under the field extension $\QQ\subset\QQ_\ell$.
+\end{proof}
+
+By the Hasse--Minkowski theorem~\cite[Ch.~IV, \S3]{Ser73}, $N$ is therefore
+anisotropic at exactly one place of $\QQ$, the real one: $\OO_\QQ$ differs
+from the split octonions over $\QQ$ only at the real place. The proposition has
+three consequences for this paper.
+
+\begin{enumerate}[nosep,label=\textup{(\roman*)}]
+\item Lower bounds that use the absence of zero divisors, such as $15$ and
+  Jain's $18$, are real arguments; no argument at a finite place can use this
+  property. Conversely, a lower bound for $\R_{\QQ_\ell}(T_{\mathrm s})$ for
+  any $\ell$ is a lower bound for $\R_\QQ(\TO)$; the Koszul--Young bound of
+  \cref{sec:lower} is of this kind, since it holds over $\CC$, where the
+  algebra is split as well.
+\item A scheme over $\FF_\ell$ that lifts to $\ZZ_\ell$ is a decomposition of
+  the split tensor over $\QQ_\ell$. It bounds $\R_{\QQ_\ell}(\TO)$, not
+  $\R_\QQ(\TO)$. That a lift is rational is a global condition, which in our
+  method is tested only after the fact, by rational reconstruction and an
+  exact check over $\QQ$. In particular, if the rank-$21$ scheme over $\FF_3$
+  lifted to $\ZZ_3$, it would give $\R_{\QQ_3}(\TO)\le21$ and nothing about
+  $\R_\QQ(\TO)$.
+\item This suggests, without proof, why search over $\FF_3$ behaved as
+  described in \cref{sec:method}. Search over $\FF_3$ sees only the split
+  algebra, so the low-rank schemes it reaches from rank $30$ need not come
+  from rational schemes. The rational schemes of rank $25$ were found only by
+  descending from schemes known to have rational lifts.
+\end{enumerate}
+
 \section{Lower bounds}\label{sec:lower}
 
 Over $\RR$ the best lower bound is $\R_\RR(\TO)\ge18$~\cite{Jai26}, which
@@ -279,7 +341,8 @@ $\lceil80/6\rceil=280/20=14$, so $14$ is the limit of this method here. We have 
 
 \begin{question}
 Is $\R_\RR(\TO)=25$? Is there a rational scheme of rank $24$, or an integer
-scheme of rank below $30$? What is $\R_{\FF_3}(\TO)$?
+scheme of rank below $30$? What is $\R_{\FF_3}(\TO)$? Is
+$\R_{\QQ_3}(\TO)\le21$?
 \end{question}
 
 \section{Lean certificates}\label{sec:lean}
@@ -332,6 +395,8 @@ with $0.6$\,GB of memory. The modules are generated from the scheme files by
 our program (\code{fmm emit-lean}); the generated list enters only the proof,
 as the witness of the existential, so the trusted part is \code{Basic.lean},
 the three theorem statements above and the Lean kernel.
+\Cref{prop:local} is not formalized; its proof rests on the classical
+theorems cited there.
 
 \section{Data and reproduction}\label{sec:data}
 
@@ -342,8 +407,9 @@ and CUDA): the search (\code{fmm gpu}), the exact checker
 $3$-adic lifting check (\code{fmm lift-oct}) and the Koszul--Young computation
 (\code{fmm koszul-bound}). The Lean library is
 \code{lean/OctonionMM} at the repository root; \code{lake build} in \code{lean}
-checks all proofs. Everything is CC0; this paper describes release \code{v1.4.0}, archived on
-Zenodo as \url{https://doi.org/10.5281/zenodo.24669297}.
+checks all proofs. Everything is CC0; this paper describes release \code{v1.5.0}, archived on Zenodo as
+\url{https://doi.org/10.5281/zenodo.24687588}; release \code{v1.4.0}, without
+\cref{sec:local}, is \url{https://doi.org/10.5281/zenodo.24669297}.
 
 \section*{Use of AI tools}
 This work was carried out with substantial assistance from AI systems.
@@ -420,6 +486,11 @@ certificates}, preprint (2026), doi:10.5281/zenodo.24662710.
 L.~de~Moura and S.~Ullrich,
 \emph{The Lean 4 theorem prover and programming language},
 CADE-28, LNCS 12699 (2021), 625--635.
+
+\bibitem{Ser73}
+J.-P.~Serre,
+\emph{A Course in Arithmetic}, Graduate Texts in Mathematics~7, Springer,
+1973.
 
 \bibitem{SV00}
 T.~A.~Springer and F.~D.~Veldkamp,

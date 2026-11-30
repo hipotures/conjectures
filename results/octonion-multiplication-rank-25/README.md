@@ -2,7 +2,7 @@
 
 **Category A**: every bound is a theorem of the Lean kernel. Paper:
 [`paper.pdf`](paper.pdf) ([TeX](paper.tex)).
-Release v1.4.0, [doi:10.5281/zenodo.24669297](https://doi.org/10.5281/zenodo.24669297).
+Release v1.5.0, [doi:10.5281/zenodo.24687588](https://doi.org/10.5281/zenodo.24687588). It adds Section 5, *Local structure*: the octonions split over ℚ_ℓ for every prime ℓ, so R_ℚ(T_O) ≥ R_ℚ_ℓ(T_split). This proposition is a short argument from classical theorems on quadratic forms and is not formalized in Lean, like the Koszul–Young lower bound of Section 6. Version v1.4.0, without Section 5: [doi:10.5281/zenodo.24669297](https://doi.org/10.5281/zenodo.24669297).
 
 > **Theorem.** For the tensor T_O of octonion multiplication (e_i e_j = ± e_k,
 > Cayley–Dickson doubling): R(T_O) ≤ 25 over ℤ[1/2], hence over ℝ, ℂ and every
@@ -24,6 +24,7 @@ coefficients 0, ±½, ±1, ±2 and is printed in full in Table 1 of the paper.
 | The Lean tensor is octonion multiplication | `lean/OctonionMM/Basic.lean` defines the product by Cayley–Dickson doubling and proves N(xy) = N(x)N(y) on an integer example, non-commutativity and non-associativity |
 | The same, outside Lean | exact rational checker `fmm verify-struct oct 8` ([`src/rs/structcheck.rs`](src/rs/structcheck.rs)), which builds the tensor by doubling, independently of the sign table used by the search (modulo 3 for the F₃ scheme) |
 | Lower bound over ℂ (border rank ≥ 14) | `fmm koszul-bound oct 8`, Koszul–Young flattenings; not formalized |
+| ℚ_ℓ-splitting, R_ℚ(T_O) ≥ R_ℚ_ℓ(T_split) (Section 5) | short proof from classical theorems on quadratic forms (Serre; Springer–Veldkamp); not formalized |
 | The F₃ scheme lifts 3-adically to an integer scheme correct modulo 3²⁵ (all coordinates free; Jacobian rank 433 of 512, so not a proof of a lift to ℤ₃ or ℚ) | `fmm lift-oct` ([`src/rs/octlift.rs`](src/rs/octlift.rs)); not formalized |
 
 ## Data and code
