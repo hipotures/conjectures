@@ -66,8 +66,8 @@ were found by flip-graph search on a GPU over $\{-1,0,1\}$ and $\FF_3$ with
 $3$-adic Hensel lifting. Each of the three bounds rests on an integer identity
 checked by the Lean~4 kernel, with the product defined by Cayley--Dickson
 doubling. Finally, we note that the octonions split over $\QQ_\ell$ for every
-prime $\ell$, so the tensor is the same as that of the split octonions at
-every finite place: modular search with $\ell$-adic lifting cannot tell the
+prime $\ell$, so the tensor is equivalent (up to change of basis) to that of
+the split octonions at every finite place: modular search with $\ell$-adic lifting cannot tell the
 two algebras apart, and only the real place can.
 \end{abstract}
 
@@ -263,7 +263,10 @@ primitive integer vectors (absorbing the scalars into $w_\rho$);
 patterns were each used as a start for $120$ seconds of $\FF_3$ search on the
 RTX~4090 ($3.5\cdot10^{12}$ flips in total), with lifting enabled for every
 $\FF_3$ scheme of rank at most $24$. No $\FF_3$ scheme of rank at most $24$
-was encountered. This is a negative result for these starts and settings
+was encountered. Unlike the descent from rank~$30$ to~$21$ above, which let
+stalled walks restart from the best schemes found, these runs used no pooling,
+as in the descent to rank~$25$, so each walk searched only near its own
+rank-$25$ start. We have not tested pooling from these starts. This is a negative result for these starts and settings
 only.
 
 \emph{Independent check.} A separate program builds $\TO$ by
@@ -300,9 +303,10 @@ related by the action of $(P^{-\mathsf T},P^{-\mathsf T},P)$, which preserves
 rank; and rank does not increase under the field extension $\QQ\subset\QQ_\ell$.
 \end{proof}
 
-By the Hasse--Minkowski theorem~\cite[Ch.~IV, \S3]{Ser73}, $N$ is therefore
-anisotropic at exactly one place of $\QQ$, the real one: $\OO_\QQ$ differs
-from the split octonions over $\QQ$ only at the real place. The proposition has
+$N$ is therefore anisotropic at only one place of $\QQ$, the real one; by the
+Hasse--Minkowski theorem~\cite[Ch.~IV, \S3]{Ser73}, this is the sole local
+obstruction to splitting over $\QQ$: $\OO_\QQ$ differs from the split octonions
+over $\QQ$ only at the real place. The proposition has
 three consequences for this paper.
 
 \begin{enumerate}[nosep,label=\textup{(\roman*)}]
@@ -407,9 +411,10 @@ and CUDA): the search (\code{fmm gpu}), the exact checker
 $3$-adic lifting check (\code{fmm lift-oct}) and the Koszul--Young computation
 (\code{fmm koszul-bound}). The Lean library is
 \code{lean/OctonionMM} at the repository root; \code{lake build} in \code{lean}
-checks all proofs. Everything is CC0; this paper describes release \code{v1.5.0}, archived on Zenodo as
-\url{https://doi.org/10.5281/zenodo.24687588}; release \code{v1.4.0}, without
-\cref{sec:local}, is \url{https://doi.org/10.5281/zenodo.24669297}.
+checks all proofs. Everything is CC0; this paper describes release \code{v1.5.1}, archived on Zenodo as
+\url{https://doi.org/10.5281/zenodo.24688614}. Release \code{v1.5.0} is archived on
+Zenodo as \url{https://doi.org/10.5281/zenodo.24687588}, and release \code{v1.4.0},
+without \cref{sec:local}, as \url{https://doi.org/10.5281/zenodo.24669297}.
 
 \section*{Use of AI tools}
 This work was carried out with substantial assistance from AI systems.
