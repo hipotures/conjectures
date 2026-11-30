@@ -33,7 +33,7 @@ at n = 9, 10.
 
 ## Data and code
 
-[`data/`](data/) holds 85 schemes as produced by the search, one term per line,
+[`data/`](data/) holds 84 schemes as produced by the search, one term per line,
 `u | v | w` (rational files) or ternary strings (`+`, `-`, `0`). File names give
 the format, the rank and the coefficients (`_zt`: −1, 0, 1; `_z`: integers;
 `_q`: rationals).

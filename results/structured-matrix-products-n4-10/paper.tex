@@ -175,7 +175,7 @@ Explicit schemes, checked by the Lean kernel (\cref{sec:lean}) and by the
 exact rational checker of \cref{sec:method}.
 \end{proof}
 
-The first five bounds are below every published scheme over $\ZZ$ and over
+The first five bounds of \cref{tab:small} are below every published scheme over $\ZZ$ and over
 $\QQ$. For $\fm{ss}_5$ the announced value $58$~\cite{flipcpdpr} is a rank
 over $\FF_3$, which does not bound the rank over $\QQ$; our scheme is exact
 over $\ZZ[1/m_1]$. For $\fm{wt}_5$ and $\fm{sw}_4$ the published rational
@@ -302,8 +302,9 @@ rational schemes by rational reconstruction, as in~\cite{KGP26}; a scheme is
 kept only if it is exact over $\QQ$. Starting points other than the naive
 scheme were published catalog schemes read modulo~$3$, our own schemes of
 neighbouring formats, schemes for size $n$ built from blocks of size $n-1$ or
-$n/2$, and, for $\fm{kg}_n$ and $\fm{kk}_8$, the restriction of
-\cref{prop:relations}\,(b).
+$n/2$. Our schemes for $\fm{kg}_6$, $\fm{kg}_7$, $\fm{kg}_8$ and $\fm{kk}_8$ were not
+searched for: they are the restrictions (\cref{prop:relations}\,(b)) of our
+schemes for $\fm{wg}_6$, $\fm{wg}_7$, $\fm{wg}_8$ and $\fm{ww}_8$.
 
 \emph{Implementation.} Over $\{-1,0,1\}$ a factor of dimension at most $64$ is
 stored in $128$ bits, as two $64$-bit masks of its positive and negative
@@ -320,7 +321,7 @@ builds each tensor from the matrix definition, without code shared with the
 search, and expands every scheme in exact rational arithmetic. It reports the
 number of nonzero tensor entries, which gives the naive column of
 \cref{tab:catalog}, and the denominators of the scheme, which give its ring.
-All $85$ scheme files published with this paper pass it, as do the twelve
+All $84$ scheme files published with this paper pass it, as do the twelve
 published catalog schemes of \cref{sec:tensors}.
 
 \section{Lean certificates}\label{sec:lean}
@@ -377,7 +378,7 @@ Everything is in the repository
 \begin{center}
 \code{results/structured-matrix-products-n4-10}
 \end{center}
-holds this paper, the $85$ scheme files (\code{data/}, one term per line) and the source code
+holds this paper, the $84$ scheme files (\code{data/}, one term per line) and the source code
 (\code{src/}, Rust and CUDA): the search (\code{fmm gpu}), the checker
 (\code{fmm verify-struct}) and the Lean generator (\code{fmm emit-lean}). The
 Lean library is \code{lean/StructuredMM}; \code{lake build} checks all proofs.
