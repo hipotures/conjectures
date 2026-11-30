@@ -3,6 +3,7 @@
 **Category A**: every bound is a theorem of the Lean kernel. Paper:
 [`paper.pdf`](paper.pdf) ([TeX](paper.tex)).
 Release v1.4.0, [doi:10.5281/zenodo.24669297](https://doi.org/10.5281/zenodo.24669297).
+Draft v1.5.0 (this branch, not yet released) adds Section 5, *Local structure*: the octonions split over ℚ_ℓ for every prime ℓ, so R_ℚ(T_O) ≥ R_ℚ_ℓ(T_split). This proposition is a short argument from classical theorems on quadratic forms and is not formalized in Lean.
 
 > **Theorem.** For the tensor T_O of octonion multiplication (e_i e_j = ± e_k,
 > Cayley–Dickson doubling): R(T_O) ≤ 25 over ℤ[1/2], hence over ℝ, ℂ and every
