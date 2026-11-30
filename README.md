@@ -183,7 +183,8 @@ Koszul–Young flattenings give lower bounds 26–36 (not formalized).
 
 ### [An explicit rank-25 algorithm for octonion multiplication, with a Lean certificate](results/octonion-multiplication-rank-25/paper.pdf)
 
-Octonion multiplication · category A · 6 pages · v1.5.0
+Octonion multiplication · category A · 6 pages ·
+[v1.5.0, doi:10.5281/zenodo.24687588](https://doi.org/10.5281/zenodo.24687588)
 
 The product of two octonions needs at most **25** real multiplications with an
 explicit algorithm whose coefficients are 0, ±½, ±1, ±2; it is exact over
