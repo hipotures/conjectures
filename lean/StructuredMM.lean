@@ -5,3 +5,12 @@ import StructuredMM.Ut6R49
 import StructuredMM.Uu6R50
 import StructuredMM.Wt6R68
 import StructuredMM.Wt5R41
+import StructuredMM.Product
+import StructuredMM.Iso
+import StructuredMM.Kt6R55
+import StructuredMM.Kk5R47
+import StructuredMM.Uw5R53
+import StructuredMM.Ss5R58
+import StructuredMM.Ww5R66
+import StructuredMM.Sw5R60
+import StructuredMM.Sw4R33

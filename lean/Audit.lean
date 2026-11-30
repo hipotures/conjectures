@@ -1,4 +1,6 @@
 import ErdosGyarfas
+import StructuredMM
+import OctonionMM
 
 /-! Axiom audit: run `python3 scripts/check_axioms.py` from the repository root. -/
 
@@ -46,3 +48,23 @@ import ErdosGyarfas
 #print axioms ErdosGyarfas.pet73v2_is2Connected
 #print axioms ErdosGyarfas.tc345_is2Connected
 #print axioms ErdosGyarfas.tc370_is2Connected
+
+#print axioms StructuredMM.st6_rank_le_56
+#print axioms StructuredMM.wt6_rank_le_68
+#print axioms StructuredMM.kt6_rank_le_57
+#print axioms StructuredMM.ut6_rank_le_49
+#print axioms StructuredMM.uu6_rank_le_50
+#print axioms StructuredMM.wt5_rank_le_41
+#print axioms StructuredMM.kt6_rank_le_55
+#print axioms StructuredMM.kk5_rank_le_47
+#print axioms StructuredMM.uw5_rank_le_53
+#print axioms StructuredMM.ss5_rank_le_58
+#print axioms StructuredMM.ww5_rank_le_66
+#print axioms StructuredMM.sw5_rank_le_60
+#print axioms StructuredMM.sw4_rank_le_33
+#print axioms StructuredMM.T_gt_eq_TP_ug
+#print axioms StructuredMM.ug_gt_same_length
+#print axioms StructuredMM.kg_le_wg
+#print axioms OctonionMM.oct_rank_le_25
+#print axioms OctonionMM.oct_rank_le_30
+#print axioms OctonionMM.oct_rank_le_21_mod3
