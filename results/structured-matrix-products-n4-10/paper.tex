@@ -55,7 +55,7 @@ $5\times5$ matrices, and $53$, $58$, $60$, $66$ instead of $54$, $59$, $64$,
 $68$ for four further families at $n=5$. Two are below the published integer
 schemes only: $41$ instead of $44$ and $33$ instead of $35$. We also give
 explicit schemes for all $19$ families at $n=6,7,8$ and for five of them at
-$n=9,10$, for example $244$ instead of the naive $448$ for the product of a
+$n=9,10$, for example $243$ instead of the naive $448$ for the product of a
 symmetric and a skew-symmetric $8\times8$ matrix. Every scheme is checked by an
 exact rational program that builds the tensor from the matrix definition, and
 the seven improvements, together with a rank-$55$ scheme for the skew-symmetric
@@ -198,10 +198,10 @@ not attempted.}
 tensor & naive & $n=6$ & $n=7$ & $n=8$ & $n=9$ & $n=10$\\
 \midrule
 \code{ut} & $\tbinom{n+2}{3}$ & 49 & 74 & 105 & 149 & 190\\
-\code{st} & $n^2(n+1)/2$ & 56$^{\dagger}$ & 93$^{\ddagger}$\,(100) & 174$^{\ddagger}$ & 258$^{\ddagger}$ & 337$^{\dagger}$\\
+\code{st} & $n^2(n+1)/2$ & 56$^{\dagger}$ & 93$^{\ddagger}$\,(100) & 174$^{\ddagger}$ & 257$^{\dagger}$ & 336$^{\dagger}$\\
 \code{wt} & $n^2(n+1)/2$ & 68$^{\ddagger}$ & 105 & 172$^{\dagger}$ & 270$^{\ddagger}$ & 356$^{\ddagger}$\\
 \code{kt} & $n^2(n-1)/2$ & 55 & 97 & 157$^{\ddagger}$ & 243$^{\ddagger}$ & 326\\
-\code{gt} & $n^2(n+1)/2$ & 106$^{\ddagger}$\,(112) & 176$^{\dagger}$ & 234 &  & \\
+\code{gt} & $n^2(n+1)/2$ & 106$^{\ddagger}$\,(110) & 176$^{\dagger}$ & 234 &  & \\
 \code{uu} & $\tbinom{n+2}{3}$ & 50 & 74 & 105$^{\ddagger}$\,(106) & 150$^{\dagger}$ & 190\\
 \midrule
 \code{ug} & $n^2(n+1)/2$ & 106$^{\ddagger}$\,(110) & 176$^{\dagger}$ & 234 &  & \\
@@ -211,10 +211,10 @@ tensor & naive & $n=6$ & $n=7$ & $n=8$ & $n=9$ & $n=10$\\
 \code{uw} & $n^2(n+1)/2$ & 88$^{\ddagger}$\,(89) & 137$^{\ddagger}$\,(138) & 200 &  & \\
 \code{sg} & $n^3$ & 126 & 196 & 292 &  & \\
 \code{ss} & $n^3$ & 101 & 194 & 286 &  & \\
-\code{sw} & $n^3$ & 117$^{\ddagger}$\,(118) & 184 & 284 &  & \\
-\code{sk} & $n^2(n-1)$ & 89$^{\ddagger}$\,(100) & 161 & 244 &  & \\
+\code{sw} & $n^3$ & 117$^{\ddagger}$\,(118) & 184 & 272 &  & \\
+\code{sk} & $n^2(n-1)$ & 89$^{\ddagger}$\,(100) & 161 & 243 &  & \\
 \code{wg} & $n^3$ & 126 & 196 & 291 &  & \\
-\code{ww} & $n^3$ & 116$^{\dagger}$\,(119) & 183 & 273 &  & \\
+\code{ww} & $n^3$ & 116$^{\dagger}$\,(119) & 183 & 272 &  & \\
 \code{kg} & $n^2(n-1)$ & 126 & 196 & 291 &  & \\
 \code{kk} & $n(n-1)^2$ & 99 & 169 & 280$^{\dagger}$\,(286) &  & \\
 \bottomrule
@@ -239,9 +239,11 @@ $\QQ$, $\QQ$); the other $15$ families at $n=6$ and all families for $n\ge7$
 have, to our knowledge, no published value. The catalogued ranks of $\fm{st}_n$
 over $\QQ$ for $n=2,\dots,5$ are $\binom{n+2}{3}$, and~\cite{Mar26} found
 $\binom83=56$ at $n=6$; at $n=7$ our best value, $93$, is above $\binom93=84$.
-The equalities $\R(\fm{ug}_n)=\R(\fm{gt}_n)$ in the table are an instance of
+The equalities $\R(\fm{ug}_n)=\R(\fm{gt}_n)$ in the table, over each ring, are an instance of
 \cref{prop:relations}\,(a); the values for $\fm{kg}_n$ come from those of
-$\fm{wg}_n$ by \cref{prop:relations}\,(b).
+$\fm{wg}_n$ by \cref{prop:relations}\,(b). In particular, our integer scheme of rank $110$
+for $\fm{gt}_6$ is the one for $\fm{ug}_6$ with its first and third factors
+exchanged.
 
 \section{Two relations between families}
 
@@ -290,6 +292,16 @@ kept only if it is exact over $\QQ$. Starting points other than the naive
 scheme were published catalog schemes read modulo~$3$, our own schemes of
 neighbouring formats, schemes for size $n$ built from blocks of size $n-1$ or
 $n/2$, and, for $\fm{kg}_n$, the restriction of \cref{prop:relations}\,(b).
+
+\emph{Implementation.} Over $\{-1,0,1\}$ a factor of dimension at most $64$ is
+stored in $128$ bits, as two $64$-bit masks of its positive and negative
+entries, so that sums and comparisons of factors are bitwise operations. The
+walks can be divided into islands; periodically, every walk whose best rank
+exceeds the best rank of its island by more than a set margin restarts from
+the best scheme of a random walk of that island that reaches it. Hensel lifting
+keeps the zero entries of the scheme at zero; in each step the linear system
+modulo~$3$ is solved by a row reduction that records a sparse list of its row
+operations instead of a dense inverse matrix.
 
 \emph{Independent check.} A separate program (\code{fmm verify-struct})
 builds each tensor from the matrix definition, without code shared with the
