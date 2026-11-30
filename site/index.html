@@ -41,6 +41,8 @@ select{font:500 15px Inter,sans-serif;color:var(--ink);background:var(--bg);bord
 .check b{color:var(--ink);font-weight:600}
 .check.bad b{color:var(--neg)}
 .grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr);gap:22px}
+.grid.wide{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.grid.wide>.pn:first-child{grid-column:1/-1}
 .pn{display:grid;grid-template-rows:auto 1fr;gap:6px}
 .pl{font:400 20px "STIX Two Text",serif}
 .math{font:400 17px/1.55 "STIX Two Text",Georgia,serif}
@@ -92,7 +94,7 @@ footer{font-size:13px;color:var(--mute);border-top:1px solid var(--line);margin-
 footer a{color:inherit}
 @media(max-width:1000px){.grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.grid>.pn:first-child{grid-column:1/-1}}
 @media(max-width:760px){.dwrap{grid-template-columns:minmax(0,1fr)}.big{position:static}.head{grid-template-columns:minmax(0,1fr)}.facts{justify-content:flex-start}}
-@media(max-width:600px){.grid{grid-template-columns:minmax(0,1fr)}.box{height:320px}.fig{height:330px}.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){.grid,.grid.wide{grid-template-columns:minmax(0,1fr)}.box{height:320px}.fig{height:330px}.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -109,7 +111,7 @@ footer a{color:inherit}
     <div><h2 id="ttl">Loading…</h2><p id="sub"></p><div class="check" id="chk"></div></div>
     <div class="facts" id="facts"></div>
   </div>
-  <div class="grid">
+  <div class="grid" id="grid">
     <section class="pn"><div class="pl">a)</div><div class="math" id="pa"></div></section>
     <section class="pn"><div class="pl">b)</div><div class="box math" id="pb"></div></section>
     <section class="pn"><div class="pl">c)</div><div class="box math" id="pc"></div></section>
@@ -289,6 +291,12 @@ function pa(S){
     <div>${vr('c','k')} = Σ<sub><i>ij</i></sub> ${vr('T','ijk')}${vr('a','i')}${vr('b','j')}, &nbsp;${eq}</div>
     <p class="note">${esc(opText(S))}. Parameters: ${S.dims[0]} for a, ${S.dims[1]} for b; ${S.dims[2]} outputs. T is ${S.dims.join(' × ')} with ${S.cells.length} nonzero cells.</p>`;
 }
+// Shrink the matrices of panel (a) to the panel width (CSS zoom keeps the layout height in step).
+function fitMats(){
+  const m=document.querySelector('#pa .mats');if(!m)return;
+  m.style.zoom=1;const w=m.parentElement.clientWidth,s=m.scrollWidth;
+  m.style.zoom=s>w&&w?Math.max(.4,w/s):1;
+}
 function rgb(name){
   const p=$('probe');p.style.color=`var(${name})`;const s=getComputedStyle(p).color;
   const m=s.match(/[\d.]+/g).map(Number);return s.startsWith('color(')?m.slice(0,3).map(x=>x*255):m.slice(0,3);
@@ -395,7 +403,8 @@ async function show(k){
   $('facts').innerHTML=[[S.rows.length,'rank'],...(F?F.prev:[[S.cells.length,'nonzero cells of T']])].map(([b,s])=>`<div><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
   const ok=S.mism===0&&!S.bad;$('chk').className='check'+(ok?'':' bad');
   $('chk').innerHTML=ok?`<b>Σ of ${S.rows.length} rank-one terms = T${S.f3?' (mod 3)':''}</b>, 0 mismatching cells, checked exactly in this page against T built from the definition. Coefficients in ${fl}; ${S.nnz} nonzero coefficients.`:`<b>Check failed:</b> ${S.mism} mismatching cells, ${S.bad} malformed rows.`;
-  $('pa').innerHTML=pa(S);
+  $('grid').classList.toggle('wide',S.fam!=='oct'&&S.n>=6);
+  $('pa').innerHTML=pa(S);fitMats();
   const ob=S.fam==='oct'?0:1;
   $('pb').innerHTML=S.rows.map((r,q)=>`<div class="eq" data-r="${q}">${vr('m',q+1)} = (${lin(r[0],'a',ob)})(${lin(r[1],'b',ob)})</div>`).join('');
   $('pc').innerHTML=[...Array(S.dims[2])].map((_,k)=>`<div class="eq">${vr('c',k+ob)} = ${lin(S.rows.map(r=>r[2][k]),'m',1,q=>`<span class="m" data-r="${q}">${vr('m',q+1)}</span>`)}</div>`).join('');
@@ -439,6 +448,7 @@ const go=k=>show(k).catch(err);
   const end=()=>{if(drag){drag=null;redraw()}};fig.addEventListener('pointerup',end);fig.addEventListener('pointercancel',end);
   $('reset').addEventListener('click',()=>{V.th=.72;V.ph=.5;redraw()});
   const ro=new ResizeObserver(()=>redraw());ro.observe(fig);ro.observe($('tw'));
+  let paW=0;const rm=new ResizeObserver(()=>{const w=$('pa').clientWidth;if(w!==paW){paW=w;fitMats()}});rm.observe($('pa'));
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>redraw());
   const mo=new MutationObserver(()=>redraw());mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
   window.addEventListener('hashchange',()=>go(decodeURIComponent(location.hash.slice(1))));
