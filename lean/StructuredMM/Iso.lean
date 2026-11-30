@@ -8,10 +8,13 @@ import StructuredMM.Product
   third modes exchanged: `T n .general true x y z = TP n .upper .general z y x`
   (`T_gt_eq_TP_ug`, every `n`). Hence a scheme for one is a scheme for the other, with the same
   number of terms (`gt_of_ug`, `ug_of_gt`).
-* `wg → kg`. Setting the diagonal parameters of a `w`-type matrix to zero leaves a skew-symmetric
+* `w → k`. Setting the diagonal parameters of a `w`-type matrix to zero leaves a skew-symmetric
   matrix. If the coefficients agree after renumbering the parameters (`CoefDrop`, checked by the
-  kernel for each `n` up to 10), every scheme for `wg` gives a scheme for `kg` with the same
-  number of terms (`kg_of_wg`).
+  kernel for each `n` up to 10), every scheme for a product with a `w`-type first factor gives
+  one with a skew-symmetric first factor and the same number of terms (`dropL_scheme`), and
+  likewise for the second factor (`dropR_scheme`). Instances: `kg_le_wg` (`wg → kg`) and
+  `kk_le_ww` (`ww → kk`, both factors); `dropR_le` gives `sw → sk` and `uw → uk`. The families
+  `wt → kt`, defined by `IsScheme` rather than `IsSchemeP`, are not covered.
 -/
 
 namespace StructuredMM
@@ -201,9 +204,13 @@ theorem inDim_tab (g : Nat → Int) (m : Nat) : inDim m (tab g m) = true := by
     simp only [tab, inDim, List.all_cons, Bool.and_eq_true, decide_eq_true_eq]
     exact ⟨by omega, ih d (by omega)⟩
 
-/-- Restrict the first factor of a `wg` term to the off-diagonal parameters. -/
+/-- Restrict the first factor of a term to the off-diagonal parameters of a `w`-type matrix. -/
 def dropDiag (n : Nat) (t : Term) : Term :=
   ⟨t.c, tab (fun q => look t.u (kToW n q)) (n * (n - 1) / 2), t.v, t.w⟩
+
+/-- Restrict the second factor of a term to the off-diagonal parameters of a `w`-type matrix. -/
+def dropDiagR (n : Nat) (t : Term) : Term :=
+  ⟨t.c, t.u, tab (fun q => look t.v (kToW n q)) (n * (n - 1) / 2), t.w⟩
 
 theorem eval_dropDiag (n : Nat) (s : List Term) {q : Nat} (hq : q < n * (n - 1) / 2)
     (β γ : Nat) : eval (s.map (dropDiag n)) q β γ = eval s (kToW n q) β γ := by
@@ -211,8 +218,16 @@ theorem eval_dropDiag (n : Nat) (s : List Term) {q : Nat} (hq : q < n * (n - 1) 
   | nil => rfl
   | cons t s ih => simp only [List.map, eval, dropDiag, ih, look_tab, ite_t hq]
 
-theorem TP_drop {n : Nat} (hd : CoefDrop n) {q : Nat} (hq : q < n * (n - 1) / 2) (β γ : Nat) :
-    TP n .skew .general q β γ = TP n .skewDiag .general (kToW n q) β γ := by
+theorem eval_dropDiagR (n : Nat) (s : List Term) (α : Nat) {q : Nat}
+    (hq : q < n * (n - 1) / 2) (γ : Nat) :
+    eval (s.map (dropDiagR n)) α q γ = eval s α (kToW n q) γ := by
+  induction s with
+  | nil => rfl
+  | cons t s ih => simp only [List.map, eval, dropDiagR, ih, look_tab, ite_t hq]
+
+theorem TP_drop {n : Nat} (hd : CoefDrop n) (κb : Kind) {q : Nat}
+    (hq : q < n * (n - 1) / 2) (β γ : Nat) :
+    TP n .skew κb q β γ = TP n .skewDiag κb (kToW n q) β γ := by
   unfold TP
   by_cases hγ : γ < n * n
   · have hn : 0 < n := Nat.pos_of_ne_zero (by rintro rfl; simp at hγ)
@@ -221,16 +236,53 @@ theorem TP_drop {n : Nat} (hd : CoefDrop n) {q : Nat} (hq : q < n * (n - 1) / 2)
     exact sumBelow_congr fun j hj => by rw [(hd q hq).2 _ hr j hj]
   · rw [ite_f hγ, ite_f hγ]
 
-/-- Every scheme for `wg` gives a scheme for `kg` with the same number of terms. -/
-theorem kg_of_wg {n : Nat} (hd : CoefDrop n) {D : Int} {s : List Term}
-    (h : IsSchemeP n .skewDiag .general (n * (n + 1) / 2) (n * n) (n * n) D s) :
-    IsSchemeP n .skew .general (n * (n - 1) / 2) (n * n) (n * n) D (s.map (dropDiag n)) := by
+theorem TP_dropR {n : Nat} (hd : CoefDrop n) (κa : Kind) {q : Nat}
+    (hq : q < n * (n - 1) / 2) (α γ : Nat) :
+    TP n κa .skew α q γ = TP n κa .skewDiag α (kToW n q) γ := by
+  unfold TP
+  by_cases hγ : γ < n * n
+  · have hn : 0 < n := Nat.pos_of_ne_zero (by rintro rfl; simp at hγ)
+    have hc : γ % n < n := Nat.mod_lt _ hn
+    rw [ite_t hγ, ite_t hγ]
+    exact sumBelow_congr fun j hj => by rw [(hd q hq).2 j hj _ hc]
+  · rw [ite_f hγ, ite_f hγ]
+
+/-- A scheme for `X(a) · Y(b)` with `X` of `w`-type gives one for `X` skew-symmetric,
+for every kind of `Y` (`wg → kg`, `ww → kw`, …). -/
+theorem dropL_scheme {n : Nat} (hd : CoefDrop n) {κb : Kind} {dB : Nat} {D : Int}
+    {s : List Term} (h : IsSchemeP n .skewDiag κb (n * (n + 1) / 2) dB (n * n) D s) :
+    IsSchemeP n .skew κb (n * (n - 1) / 2) dB (n * n) D (s.map (dropDiag n)) := by
   refine ⟨?_, fun γ hγ α hα β hβ => ?_⟩
   · have h1 := h.1
     simp only [List.all_eq_true, Bool.and_eq_true, List.mem_map] at h1 ⊢
     rintro _ ⟨t, ht, rfl⟩
     exact ⟨⟨inDim_tab _ _, (h1 t ht).1.2⟩, (h1 t ht).2⟩
-  · rw [eval_dropDiag n s hα, h.2 γ hγ _ (hd α hα).1 β hβ, TP_drop hd hα]
+  · rw [eval_dropDiag n s hα, h.2 γ hγ _ (hd α hα).1 β hβ, TP_drop hd κb hα]
+
+/-- A scheme for `X(a) · Y(b)` with `Y` of `w`-type gives one for `Y` skew-symmetric,
+for every kind of `X` (`sw → sk`, `uw → uk`, `ww → wk`, …). -/
+theorem dropR_scheme {n : Nat} (hd : CoefDrop n) {κa : Kind} {dA : Nat} {D : Int}
+    {s : List Term} (h : IsSchemeP n κa .skewDiag dA (n * (n + 1) / 2) (n * n) D s) :
+    IsSchemeP n κa .skew dA (n * (n - 1) / 2) (n * n) D (s.map (dropDiagR n)) := by
+  refine ⟨?_, fun γ hγ α hα β hβ => ?_⟩
+  · have h1 := h.1
+    simp only [List.all_eq_true, Bool.and_eq_true, List.mem_map] at h1 ⊢
+    rintro _ ⟨t, ht, rfl⟩
+    exact ⟨⟨(h1 t ht).1.1, inDim_tab _ _⟩, (h1 t ht).2⟩
+  · rw [eval_dropDiagR n s α hβ, h.2 γ hγ α hα _ (hd β hβ).1, TP_dropR hd κa hβ]
+
+/-- Every scheme for `wg` gives a scheme for `kg` with the same number of terms. -/
+theorem kg_of_wg {n : Nat} (hd : CoefDrop n) {D : Int} {s : List Term}
+    (h : IsSchemeP n .skewDiag .general (n * (n + 1) / 2) (n * n) (n * n) D s) :
+    IsSchemeP n .skew .general (n * (n - 1) / 2) (n * n) (n * n) D (s.map (dropDiag n)) :=
+  dropL_scheme hd h
+
+/-- Every scheme for `ww` gives a scheme for `kk` with the same number of terms. -/
+theorem kk_of_ww {n : Nat} (hd : CoefDrop n) {D : Int} {s : List Term}
+    (h : IsSchemeP n .skewDiag .skewDiag (n * (n + 1) / 2) (n * (n + 1) / 2) (n * n) D s) :
+    IsSchemeP n .skew .skew (n * (n - 1) / 2) (n * (n - 1) / 2) (n * n) D
+      ((s.map (dropDiagR n)).map (dropDiag n)) :=
+  dropL_scheme hd (dropR_scheme hd h)
 
 theorem coefDrop_2 : CoefDrop 2 := by unfold CoefDrop; decide +kernel
 theorem coefDrop_3 : CoefDrop 3 := by unfold CoefDrop; decide +kernel
@@ -242,6 +294,19 @@ theorem coefDrop_8 : CoefDrop 8 := by unfold CoefDrop; decide +kernel
 theorem coefDrop_9 : CoefDrop 9 := by unfold CoefDrop; decide +kernel
 theorem coefDrop_10 : CoefDrop 10 := by unfold CoefDrop; decide +kernel
 
+theorem coefDrop_le_10 (n : Nat) (hn : 2 ≤ n ∧ n ≤ 10) : CoefDrop n := by
+  obtain ⟨h2, h10⟩ := hn
+  match n, h2, h10 with
+  | 2, _, _ => exact coefDrop_2
+  | 3, _, _ => exact coefDrop_3
+  | 4, _, _ => exact coefDrop_4
+  | 5, _, _ => exact coefDrop_5
+  | 6, _, _ => exact coefDrop_6
+  | 7, _, _ => exact coefDrop_7
+  | 8, _, _ => exact coefDrop_8
+  | 9, _, _ => exact coefDrop_9
+  | 10, _, _ => exact coefDrop_10
+
 /-- `ug` and `gt` have schemes with the same numbers of terms over every `ℤ[1/D]`. -/
 theorem ug_gt_same_length (n : Nat) (D : Int) (r : Nat) :
     (∃ s : List Term, s.length = r ∧
@@ -251,25 +316,39 @@ theorem ug_gt_same_length (n : Nat) (D : Int) (r : Nat) :
   ⟨fun ⟨s, hl, h⟩ => ⟨s.map swapAC, by rw [List.length_map, hl], gt_of_ug h⟩,
    fun ⟨s, hl, h⟩ => ⟨s.map swapAC, by rw [List.length_map, hl], ug_of_gt h⟩⟩
 
+/-- For `2 ≤ n ≤ 10`: deleting the diagonal of a `w`-type first factor, `X = w → k`,
+keeps the number of terms, for every kind of the second factor. -/
+theorem dropL_le (n : Nat) (hn : 2 ≤ n ∧ n ≤ 10) (κb : Kind) (dB : Nat) (D : Int) (r : Nat)
+    (h : ∃ s : List Term, s.length = r ∧
+      IsSchemeP n .skewDiag κb (n * (n + 1) / 2) dB (n * n) D s) :
+    ∃ s : List Term, s.length = r ∧
+      IsSchemeP n .skew κb (n * (n - 1) / 2) dB (n * n) D s := by
+  obtain ⟨s, hl, hs⟩ := h
+  exact ⟨s.map (dropDiag n), by rw [List.length_map, hl], dropL_scheme (coefDrop_le_10 n hn) hs⟩
+
+/-- For `2 ≤ n ≤ 10`: the same for a `w`-type second factor, for every kind of the first. -/
+theorem dropR_le (n : Nat) (hn : 2 ≤ n ∧ n ≤ 10) (κa : Kind) (dA : Nat) (D : Int) (r : Nat)
+    (h : ∃ s : List Term, s.length = r ∧
+      IsSchemeP n κa .skewDiag dA (n * (n + 1) / 2) (n * n) D s) :
+    ∃ s : List Term, s.length = r ∧
+      IsSchemeP n κa .skew dA (n * (n - 1) / 2) (n * n) D s := by
+  obtain ⟨s, hl, hs⟩ := h
+  exact ⟨s.map (dropDiagR n), by rw [List.length_map, hl], dropR_scheme (coefDrop_le_10 n hn) hs⟩
+
 /-- For `n ≤ 10`, a scheme for `wg` with `r` terms gives one for `kg` with `r` terms. -/
 theorem kg_le_wg (n : Nat) (hn : 2 ≤ n ∧ n ≤ 10) (D : Int) (r : Nat)
     (h : ∃ s : List Term, s.length = r ∧
       IsSchemeP n .skewDiag .general (n * (n + 1) / 2) (n * n) (n * n) D s) :
     ∃ s : List Term, s.length = r ∧
-      IsSchemeP n .skew .general (n * (n - 1) / 2) (n * n) (n * n) D s := by
-  have hd : CoefDrop n := by
-    obtain ⟨h2, h10⟩ := hn
-    match n, h2, h10 with
-    | 2, _, _ => exact coefDrop_2
-    | 3, _, _ => exact coefDrop_3
-    | 4, _, _ => exact coefDrop_4
-    | 5, _, _ => exact coefDrop_5
-    | 6, _, _ => exact coefDrop_6
-    | 7, _, _ => exact coefDrop_7
-    | 8, _, _ => exact coefDrop_8
-    | 9, _, _ => exact coefDrop_9
-    | 10, _, _ => exact coefDrop_10
-  obtain ⟨s, hl, hs⟩ := h
-  exact ⟨s.map (dropDiag n), by rw [List.length_map, hl], kg_of_wg hd hs⟩
+      IsSchemeP n .skew .general (n * (n - 1) / 2) (n * n) (n * n) D s :=
+  dropL_le n hn .general (n * n) D r h
+
+/-- For `n ≤ 10`, a scheme for `ww` with `r` terms gives one for `kk` with `r` terms. -/
+theorem kk_le_ww (n : Nat) (hn : 2 ≤ n ∧ n ≤ 10) (D : Int) (r : Nat)
+    (h : ∃ s : List Term, s.length = r ∧
+      IsSchemeP n .skewDiag .skewDiag (n * (n + 1) / 2) (n * (n + 1) / 2) (n * n) D s) :
+    ∃ s : List Term, s.length = r ∧
+      IsSchemeP n .skew .skew (n * (n - 1) / 2) (n * (n - 1) / 2) (n * n) D s :=
+  dropL_le n hn .skew _ D r (dropR_le n hn .skewDiag _ D r h)
 
 end StructuredMM

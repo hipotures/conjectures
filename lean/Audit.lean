@@ -65,6 +65,9 @@ import OctonionMM
 #print axioms StructuredMM.T_gt_eq_TP_ug
 #print axioms StructuredMM.ug_gt_same_length
 #print axioms StructuredMM.kg_le_wg
+#print axioms StructuredMM.kk_le_ww
+#print axioms StructuredMM.dropL_le
+#print axioms StructuredMM.dropR_le
 #print axioms OctonionMM.oct_rank_le_25
 #print axioms OctonionMM.oct_rank_le_30
 #print axioms OctonionMM.oct_rank_le_21_mod3

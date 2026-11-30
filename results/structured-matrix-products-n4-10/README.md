@@ -28,12 +28,12 @@ at n = 9, 10.
 | Table 1 and `kt6 ≤ 55` | Lean 4 kernel, `lean/StructuredMM/{Kk5R47,Uw5R53,Ss5R58,Ww5R66,Sw5R60,Sw4R33,Kt6R55}.lean` (and `Wt5R41.lean` from the n = 6 paper); only the axioms `propext`, `Quot.sound`; no `native_decide` |
 | The Lean tensor of a product is the intended one | `lean/StructuredMM/Product.lean` (`TP`), built from the entry map `ent` of `Basic.lean` |
 | T(gt_n) equals T(ug_n) with modes 1 and 3 exchanged, every n | `T_gt_eq_TP_ug`, `ug_gt_same_length` in `lean/StructuredMM/Iso.lean` |
-| a scheme for wg_n gives one for kg_n, 2 ≤ n ≤ 10 | `kg_le_wg` in `lean/StructuredMM/Iso.lean` |
+| a scheme for wg_n gives one for kg_n, and one for ww_n gives one for kk_n, 2 ≤ n ≤ 10 (deleting the diagonal of a w-type factor; also sw → sk, uw → uk) | `kg_le_wg`, `kk_le_ww`, `dropL_le`, `dropR_le` in `lean/StructuredMM/Iso.lean` |
 | Every entry of Table 2 | exact rational checker `fmm verify-struct` ([`src/rs/structcheck.rs`](src/rs/structcheck.rs)), which builds each tensor from the matrix definition; it also verifies the twelve published flip-cpd schemes used for comparison |
 
 ## Data and code
 
-[`data/`](data/) holds 86 schemes as produced by the search, one term per line,
+[`data/`](data/) holds 85 schemes as produced by the search, one term per line,
 `u | v | w` (rational files) or ternary strings (`+`, `-`, `0`). File names give
 the format, the rank and the coefficients (`_zt`: −1, 0, 1; `_z`: integers;
 `_q`: rationals).

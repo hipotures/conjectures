@@ -58,12 +58,12 @@ explicit schemes for all $19$ families at $n=6,7,8$ and for five of them at
 $n=9,10$, for example $243$ instead of the naive $448$ for the product of a
 symmetric and a skew-symmetric $8\times8$ matrix. Every scheme is checked by an
 exact rational program that builds the tensor from the matrix definition, and
-the seven improvements, together with a rank-$55$ scheme for the skew-symmetric
-family at $n=6$, are theorems of the Lean~4 kernel. Two relations between
+the seven improvements, together with a rank-$55$ scheme for $\fm{kt}_6$ (the Gram-type
+product of two skew-symmetric matrices), are theorems of the Lean~4 kernel. Two relations between
 families are proved in Lean: the triangular-times-general product and the
 general Gram-type product have the same tensor up to an exchange of two modes,
 for every $n$, and deleting the diagonal of a $w$-type factor maps schemes of
-one family to schemes of another.
+one family to schemes of another, for example from $\fm{ww}_n$ to $\fm{kk}_n$.
 \end{abstract}
 
 \maketitle
@@ -163,11 +163,11 @@ $\fm{sw}_4$ & $10\times10\times16$ & 64 & 35 & 31 & & \textbf{33} & $\{-1,0,1\}$
 Over every commutative ring in which the denominators of \cref{tab:small} are
 invertible,
 \[
-\R(\fm{kk}_5)\le47,\quad \R(\fm{uw}_5)\le53,\quad \R(\fm{ss}_5)\le58,\quad
+\R(\fm{kk}_5)\le47,\quad \R(\fm{ss}_5)\le58,\quad
 \R(\fm{sw}_5)\le60,\quad \R(\fm{ww}_5)\le66,
 \]
-and over every commutative ring $\R(\fm{wt}_5)\le41$, $\R(\fm{sw}_4)\le33$
-and $\R(\fm{kt}_6)\le55$.
+and over every commutative ring $\R(\fm{uw}_5)\le53$, $\R(\fm{wt}_5)\le41$,
+$\R(\fm{sw}_4)\le33$ and $\R(\fm{kt}_6)\le55$.
 \end{theorem}
 
 \begin{proof}
@@ -216,7 +216,7 @@ tensor & naive & $n=6$ & $n=7$ & $n=8$ & $n=9$ & $n=10$\\
 \code{wg} & $n^3$ & 126 & 196 & 291 &  & \\
 \code{ww} & $n^3$ & 116$^{\dagger}$\,(119) & 183 & 272 &  & \\
 \code{kg} & $n^2(n-1)$ & 126 & 196 & 291 &  & \\
-\code{kk} & $n(n-1)^2$ & 99 & 169 & 280$^{\dagger}$\,(286) &  & \\
+\code{kk} & $n(n-1)^2$ & 99 & 169 & 270 &  & \\
 \bottomrule
 \end{tabular}}
 \end{table}
@@ -243,7 +243,9 @@ The equalities $\R(\fm{ug}_n)=\R(\fm{gt}_n)$ in the table, over each ring, are a
 \cref{prop:relations}\,(a); the values for $\fm{kg}_n$ come from those of
 $\fm{wg}_n$ by \cref{prop:relations}\,(b). In particular, our integer scheme of rank $110$
 for $\fm{gt}_6$ is the one for $\fm{ug}_6$ with its first and third factors
-exchanged.
+exchanged, and our scheme of rank $270$ for $\fm{kk}_8$ is the restriction
+(\cref{prop:relations}\,(b)) of the rank-$272$ scheme for $\fm{ww}_8$, in which two
+terms become zero.
 
 \section{Two relations between families}
 
@@ -252,7 +254,7 @@ Let $n\ge1$ and let $K$ be a commutative ring.
 \begin{enumerate}[nosep,label=\textup{(\alph*)}]
 \item $(\fm{gt}_n)_{x,y,z}=(\fm{ug}_n)_{z,y,x}$ for all indices, so
   $\R_K(\fm{ug}_n)=\R_K(\fm{gt}_n)$.
-\item $\R_K(\fm{kg}_n)\le\R_K(\fm{wg}_n)$.
+\item $\R_K(\fm{kg}_n)\le\R_K(\fm{wg}_n)$ and $\R_K(\fm{kk}_n)\le\R_K(\fm{ww}_n)$.
 \end{enumerate}
 \end{proposition}
 
@@ -271,13 +273,22 @@ therefore maps decompositions of one tensor to decompositions of the other.
 skew-symmetric matrix with the same off-diagonal parameters. So $\fm{kg}_n$ is
 the restriction of $\fm{wg}_n$ to the off-diagonal parameters of the first
 factor, and restricting the first factor of every term of a decomposition of
-$\fm{wg}_n$ gives a decomposition of $\fm{kg}_n$.
+$\fm{wg}_n$ gives a decomposition of $\fm{kg}_n$. For $\fm{kk}_n$ and $\fm{ww}_n$ the
+same is done in both factors.
 \end{proof}
 
+The same argument applies to every family with a $w$-type factor: it gives
+$\R_K(\fm{sk}_n)\le\R_K(\fm{sw}_n)$, $\R_K(\fm{uk}_n)\le\R_K(\fm{uw}_n)$ and
+$\R_K(\fm{kt}_n)\le\R_K(\fm{wt}_n)$, all consistent with \cref{tab:catalog}.
+
 In Lean, (a) is the theorem \lean{T\_gt\_eq\_TP\_ug} for every $n$, with
-\lean{ug\_gt\_same\_length} for schemes; (b) is \lean{kg\_le\_wg} for $2\le
-n\le10$, where the renumbering of the parameters is checked by the kernel for
-each $n$.
+\lean{ug\_gt\_same\_length} for schemes; (b) is \lean{kg\_le\_wg} and
+\lean{kk\_le\_ww} for $2\le n\le10$, where the renumbering of the parameters
+is checked by the kernel for each $n$. Both are instances of
+\lean{dropL\_le} and \lean{dropR\_le}, which delete the diagonal of a $w$-type
+first or second factor of any product $\fm{xy}_n$ and so also give
+$\fm{sw}_n\to\fm{sk}_n$ and $\fm{uw}_n\to\fm{uk}_n$; the case
+$\fm{wt}_n\to\fm{kt}_n$ is not formalized.
 
 \section{Method}\label{sec:method}
 
@@ -291,7 +302,8 @@ rational schemes by rational reconstruction, as in~\cite{KGP26}; a scheme is
 kept only if it is exact over $\QQ$. Starting points other than the naive
 scheme were published catalog schemes read modulo~$3$, our own schemes of
 neighbouring formats, schemes for size $n$ built from blocks of size $n-1$ or
-$n/2$, and, for $\fm{kg}_n$, the restriction of \cref{prop:relations}\,(b).
+$n/2$, and, for $\fm{kg}_n$ and $\fm{kk}_8$, the restriction of
+\cref{prop:relations}\,(b).
 
 \emph{Implementation.} Over $\{-1,0,1\}$ a factor of dimension at most $64$ is
 stored in $128$ bits, as two $64$-bit masks of its positive and negative
@@ -299,8 +311,8 @@ entries, so that sums and comparisons of factors are bitwise operations. The
 walks can be divided into islands; periodically, every walk whose best rank
 exceeds the best rank of its island by more than a set margin restarts from
 the best scheme of a random walk of that island that reaches it. Hensel lifting
-keeps the zero entries of the scheme at zero; in each step the linear system
-modulo~$3$ is solved by a row reduction that records a sparse list of its row
+keeps the zero entries of the scheme at zero; in each step of the $3$-adic
+lifting the linear system modulo~$3$ is solved by a row reduction that records a sparse list of its row
 operations instead of a dense inverse matrix.
 
 \emph{Independent check.} A separate program (\code{fmm verify-struct})
@@ -308,12 +320,13 @@ builds each tensor from the matrix definition, without code shared with the
 search, and expands every scheme in exact rational arithmetic. It reports the
 number of nonzero tensor entries, which gives the naive column of
 \cref{tab:catalog}, and the denominators of the scheme, which give its ring.
-All $86$ scheme files published with this paper pass it, as do the twelve
+All $85$ scheme files published with this paper pass it, as do the twelve
 published catalog schemes of \cref{sec:tensors}.
 
 \section{Lean certificates}\label{sec:lean}
 
-The library \lean{StructuredMM} (Lean~4 core only~\cite{Lean4}, no Mathlib)
+The library \lean{StructuredMM} (Lean~4, version 4.36.0~\cite{Lean4}, core only, no
+Mathlib)
 was described in~\cite{Mar26}. Its file \code{Basic.lean} defines the entry
 map \lean{ent} of each kind and the tensors $\fm{xt}_n$ and $\fm{uu}_n$. We
 add the file \code{Product.lean}, which defines the tensor of a product of two
@@ -330,14 +343,14 @@ c\,u\otimes v\otimes w=D\cdot\text{\lean{TP}}$ entry by entry. Rational terms
 are made integral by clearing denominators as in~\cite{Mar26}; $D=2$ for
 $\fm{kk}_5$, $2^{15}$ for $\fm{sw}_5$, $2^{14}\cdot5\cdot7\cdot19\cdot31^2$ for
 $\fm{ss}_5$, $2^{13}\cdot7\cdot23\cdot89$ for $\fm{ww}_5$ and $1$ for
-$\fm{uw}_5$, $\fm{sw}_4$ and $\fm{kt}_6$. The seven new theorems have the
-form
+$\fm{uw}_5$, $\fm{sw}_4$ and $\fm{kt}_6$. The seven new theorems (all those of \cref{thm:small}
+except \lean{wt5\_rank\_le\_41}, proved in~\cite{Mar26}) have the form
 \begin{center}
 \lean{theorem kk5\_rank\_le\_47 : $\exists$ s : List Term, s.length = 47 $\wedge$}\\
 \lean{\ \ IsSchemeP 5 .skew .skew 10 10 25 2 s}
 \end{center}
 (\lean{IsScheme 6 .skew true 15 15 21 1 s} for $\fm{kt}_6$) and are proved by
-exhibiting the list; the kernel evaluates every entry by \lean{decide},
+exhibiting the list; the kernel evaluates every entry by \lean{decide +kernel},
 one lemma per output coordinate. Each module is checked in $4$ to $26$
 seconds with at most $0.9$\,GB of memory. In a mutation check, changing the
 coefficient $c$ of one term of the $\fm{kk}_5$ scheme from $1$ to $3$ made the
@@ -345,9 +358,10 @@ kernel reject exactly the $8$ output lemmas touched by that term's factor~$w$.
 
 The file \code{Iso.lean} proves \cref{prop:relations}. Part (a),
 \lean{T\_gt\_eq\_TP\_ug}, is proved for every $n$ by reasoning about the
-sums (a brute-force \lean{decide} at $n=6$ already needs $15$\,GB of memory).
-Part (b) reduces, for every $n$, to a statement \lean{CoefDrop n} about the
-coefficients of the two kinds, which the kernel checks for $n=2,\dots,10$.
+sums (a brute-force \lean{decide +kernel} at $n=6$ already needs $15$\,GB of memory).
+Part (b), for either factor, reduces for every $n$ to a statement
+\lean{CoefDrop n} about the coefficients of the two kinds, which the kernel
+checks for $n=2,\dots,10$.
 
 No \lean{sorry}, no \lean{native\_decide}; \lean{\#print axioms} reports only
 \lean{propext} and \lean{Quot.sound} for every theorem named here. The scheme
@@ -363,7 +377,7 @@ Everything is in the repository
 \begin{center}
 \code{results/structured-matrix-products-n4-10}
 \end{center}
-holds this paper, the $86$ scheme files (\code{data/}, one term per line) and the source code
+holds this paper, the $85$ scheme files (\code{data/}, one term per line) and the source code
 (\code{src/}, Rust and CUDA): the search (\code{fmm gpu}), the checker
 (\code{fmm verify-struct}) and the Lean generator (\code{fmm emit-lean}). The
 Lean library is \code{lean/StructuredMM}; \code{lake build} checks all proofs.
