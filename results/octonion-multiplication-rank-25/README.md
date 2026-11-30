@@ -2,7 +2,7 @@
 
 **Category A**: every bound is a theorem of the Lean kernel. Paper:
 [`paper.pdf`](paper.pdf) ([TeX](paper.tex)).
-Release v1.4.0.
+Release v1.4.0, [doi:10.5281/zenodo.24669297](https://doi.org/10.5281/zenodo.24669297).
 
 > **Theorem.** For the tensor T_O of octonion multiplication (e_i e_j = ± e_k,
 > Cayley–Dickson doubling): R(T_O) ≤ 25 over ℤ[1/2], hence over ℝ, ℂ and every
