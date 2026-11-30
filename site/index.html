@@ -120,6 +120,7 @@ footer a{color:inherit}
   <div class="legend" id="legend"></div>
   <div class="dwrap">
     <div class="big">
+      <div class="bch" id="th"></div>
       <div class="fig" id="fig"><canvas id="cv"></canvas></div>
       <div class="cap"><span id="bcap"></span><button id="reset" type="button">Reset view</button></div>
     </div>
@@ -405,6 +406,7 @@ async function show(k){
   $('chk').innerHTML=ok?`<b>Σ of ${S.rows.length} rank-one terms = T${S.f3?' (mod 3)':''}</b>, 0 mismatching cells, checked exactly in this page against T built from the definition. Coefficients in ${fl}; ${S.nnz} nonzero coefficients.`:`<b>Check failed:</b> ${S.mism} mismatching cells, ${S.bad} malformed rows.`;
   $('grid').classList.toggle('wide',S.fam!=='oct'&&S.n>=6);
   $('pa').innerHTML=pa(S);fitMats();
+  $('th').innerHTML='<span><i>T</i> ('+S.dims.join(' × ')+')</span>';
   const ob=S.fam==='oct'?0:1;
   $('pb').innerHTML=S.rows.map((r,q)=>`<div class="eq" data-r="${q}">${vr('m',q+1)} = (${lin(r[0],'a',ob)})(${lin(r[1],'b',ob)})</div>`).join('');
   $('pc').innerHTML=[...Array(S.dims[2])].map((_,k)=>`<div class="eq">${vr('c',k+ob)} = ${lin(S.rows.map(r=>r[2][k]),'m',1,q=>`<span class="m" data-r="${q}">${vr('m',q+1)}</span>`)}</div>`).join('');
