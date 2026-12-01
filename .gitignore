@@ -20,3 +20,7 @@ __pycache__/
 
 # Pages build output (scripts/build_site.sh)
 _site/
+
+# Figures made by scripts/build_showcase.py and fmm showcase-*; they are published in
+# https://github.com/hipotures/machina-visualis (scripts/sync-conjectures.sh copies them there).
+assets/*/*.svg

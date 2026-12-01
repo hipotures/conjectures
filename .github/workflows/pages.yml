@@ -1,5 +1,5 @@
-# Publishes the bilinear scheme gallery (site/index.html plus every results/*/data/*.scheme.txt)
-# to GitHub Pages: https://hipotures.github.io/conjectures/
+# Publishes a redirect from https://hipotures.github.io/conjectures/ to the scheme gallery,
+# which moved to https://hipotures.github.io/machina-visualis/
 name: Pages
 
 on:
@@ -8,7 +8,6 @@ on:
     paths:
       - site/**
       - scripts/build_site.sh
-      - results/*/data/**
       - .github/workflows/pages.yml
   workflow_dispatch:
 
