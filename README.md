@@ -1,4 +1,4 @@
-![MACHINA MATHEMATICA — machine-checked results on open problems](assets/banner.svg)
+![MACHINA MUNDI — machine-checked results on open problems](assets/banner.svg)
 
 Results on open problems in mathematics. Each one is published with a paper,
 the code and data needed to reproduce it, and an independent check; how much of
