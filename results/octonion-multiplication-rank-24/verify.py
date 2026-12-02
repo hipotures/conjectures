@@ -24,7 +24,9 @@ Steps
      and this reduction: P3, P2, the representatives, the zero triples, the
      class table, x0, the free coordinates, the packed tables and Y; then
      recompute kappaNum, omegaNum, etaNum exactly as the Lean definitions do
-     and compare them with the values the kernel checks.
+     and compare them with the values the kernel checks. Finally check that
+     kappa and eta of step 5, computed from this program's own derivatives,
+     are exactly kappaNum / 2^68 and etaNum / 2^94.
 
 Usage:  python3 verify.py [CERT] [LEAN]
 """
@@ -605,10 +607,12 @@ def main():
         here, '..', '..', 'lean', 'OctonionMM', 'OctR24.lean')
     if os.path.exists(lean):
         kn, on, en = check_lean(S, cert, lean)
+        assert kappa * 2 ** 68 == kn and eta * 2 ** 94 == en
         print('[7] %s holds this certificate and this reduction (P3, P2,' % os.path.relpath(lean))
         print('    88 representatives, 96 zero triples, 416-entry class table, x0, free coordinates,')
         print('    packed tables, Y); its kernel-checked values kappaNum = %d,' % kn)
         print('    omegaNum = %d, etaNum = %d agree with this recomputation' % (on, en))
+        print('    kappa and eta of step 5 are exactly kappaNum / 2^68 and etaNum / 2^94')
         print('    (K = %.6f, margin %.2fx)' % ((kn + on) / 2 ** 68, (2 ** 68 - kn - on) * 16 / en))
     else:
         print('[7] skipped: no Lean module at %s' % lean)

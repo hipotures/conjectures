@@ -9,6 +9,11 @@
 \usepackage{tabularx}
 \usepackage{microtype}
 \usepackage{enumitem}
+\usepackage{newunicodechar}
+\newunicodechar{∀}{\ensuremath{\forall}}
+\newunicodechar{≤}{\ensuremath{\le}}
+\newunicodechar{∧}{\ensuremath{\wedge}}
+\newunicodechar{α}{\ensuremath{\alpha}}
 \usepackage[hidelinks]{hyperref}
 \usepackage{orcidlink}
 \usepackage[capitalise,nameinlink]{cleveref}
@@ -55,23 +60,18 @@ symmetric decompositions, Lean 4}
 \begin{abstract}
 We prove that the bilinear map of octonion multiplication has tensor rank at most $24$ over
 $\RR$. The previous bound was $25$, due to Jain. The decomposition is
-invariant under a subgroup $S_3$ of the automorphism group $G_2$. It consists of three pairs of
-terms built from a quaternion subalgebra and three orbits of six terms. By symmetry, the $512$
+invariant under a subgroup $S_3$ of the automorphism group $G_2$, and by symmetry the $512$
 equations for a rank-$24$ decomposition reduce to $88$ polynomial equations in $88$ unknowns. A
-Krawczyk certificate, consisting of a dyadic centre, a dyadic approximate inverse of the
-Jacobian and a box of radius $2^{-22}$, shows that these equations have a real solution in the
-box. The discrete part of the proof is checked by the kernel of Lean~4 without external
-computation. This part consists of the reduction from $512$ to $88$ equations over every
-commutative ring and the evaluation of the certificate inequalities in exact integer
-arithmetic. Krawczyk's theorem, which turns these inequalities into a real solution, is proved
-in the paper and is not formalized. A separately written checker repeats every step in exact
-rational arithmetic. The solution is an algebraic point; at precision $600$ digits, PSLQ finds
-no polynomial of degree at most $12$ with moderate coefficients that vanishes at any of its
-coordinates. We also show, with a Lean proof, that this symmetric ansatz has no solution over
-any commutative ring in which $2$ is not a unit. Numerically, the solution lies on a family of
-decompositions of dimension $82$, which has six parameters up to rescaling and triality. We
-also describe searches for decompositions with more symmetry or of smaller rank. These
-searches found nothing.
+certificate of Krawczyk type, with a dyadic centre, a dyadic approximate inverse of the Jacobian
+and a box of radius $2^{-22}$, shows that these equations have a real solution. The kernel of Lean~4 checks, without external computation, the reduction from $512$ to
+$88$ equations over every commutative ring and the certificate inequalities in exact integer
+arithmetic. The existence theorem behind the certificate, and the link between the integers
+checked by Lean and the Jacobian of the equations, are proved in the paper and are not
+formalized. A separately written checker repeats every step in exact rational arithmetic. A
+second Lean proof shows that the ansatz has no solution over any commutative ring in which $2$
+is not a unit. Numerically, the solution has no minimal polynomial of small degree, and it lies
+on a smooth $82$-dimensional family of decompositions with six parameters up to rescaling and
+triality.
 \end{abstract}
 
 \maketitle
@@ -101,18 +101,22 @@ $\R_L(\TO)\le24$, and hence $\R_F(\TO)\le24$ for every real closed field $F$.
 
 The theorem is about real fields, over which $\OO$ is a division algebra. Over a field $K$ in
 which the norm form of $\OO$ is isotropic, such as $\CC$ or $\QQ(i)$, the octonions are split,
-$\OO\otimes K\cong\OO_s\otimes K$. Pullagurla~\cite{Pul26} announces a decomposition of the split
-octonions with $21$ terms over $\ZZ[1/2]$, which gives $\R_\CC(\TO)\le21$ and
-$\R_{\QQ(i)}(\TO)\le21$.
+$\OO\otimes K\cong\OO_s\otimes K$. Pullagurla~\cite{Pul26} gives a decomposition of the split
+octonions with $21$ terms over $\ZZ[1/2]$. Hence $\R_K(\TO)\le21$ for every such field $K$ of
+characteristic other than $2$, in particular for $\CC$ and $\QQ(i)$.
 
 The decomposition has an exact symmetry group $S_3\subset G_2=\operatorname{Aut}(\OO)$
 (\cref{sec:ansatz}), and its existence is proved by an interval Newton argument around a
-numerical solution (\cref{sec:cert}). The division of labour between the Lean kernel and the
-paper is the reverse of Jain's. Here the kernel checks the reduction of $512$ equations to $88$
-for every commutative ring (\cref{thm:reduction}) and evaluates the certificate inequalities
-exactly (\cref{thm:ineq}). Krawczyk's theorem (\cref{thm:krawczyk}), a short argument from
-Banach's fixed point theorem, is proved in the paper. A complete formal proof would need both
-halves. \Cref{sec:checks} lists what is checked, and by what.
+numerical solution (\cref{sec:cert}). The symmetry is what makes a kernel check feasible: it
+replaces $512$ equations in $576$ unknowns by a square system of $88$ equations, whose
+certificate the Lean kernel evaluates in $48$\,s. The division of labour between the Lean kernel
+and the paper is the reverse of Jain's. Here the kernel checks the reduction of $512$ equations
+to $88$ for every commutative ring (\cref{thm:reduction}) and evaluates the certificate
+inequalities exactly (\cref{thm:ineq}). The existence theorem (\cref{thm:krawczyk}), a short
+argument from Banach's fixed point theorem, is proved in the paper, and so is the link between
+the integers that the kernel evaluates and the Jacobian of the equations (\cref{lem:omega} and
+\cref{sec:checks}). A complete formal proof would need both halves. \Cref{sec:checks} lists what
+is checked, and by what, and prints the Lean statement.
 
 The solution $x^*$ is an isolated nonsingular zero of a square system with rational
 coefficients, so its coordinates are algebraic numbers. We did not find their minimal
@@ -229,9 +233,11 @@ $F=(F_0,\dots,F_{87})$ with the fixed values substituted.
 \section{The certificate}\label{sec:cert}
 
 We use the maximum norm on $\RR^{88}$ and the induced norm $\norm{M}=\max_i\sum_j|M_{ij}|$ on
-matrices. Let $J(x)$ denote the Jacobian of $F$ at $x$.
+matrices. Let $J(x)$ denote the Jacobian of $F$ at $x$. We use the following existence test in
+norm form. It goes back to Krawczyk~\cite{Kra69} and Moore~\cite{Moo77}, but it is a contraction
+argument rather than Krawczyk's interval operator; see Rump~\cite{Rum10}.
 
-\begin{theorem}[Krawczyk~\cite{Kra69}; see also~\cite{Moo77,Rum10}]\label{thm:krawczyk}
+\begin{theorem}[Krawczyk-type test]\label{thm:krawczyk}
 Let $F\colon\RR^n\to\RR^n$ be $C^1$, let $x_0\in\RR^n$, $r>0$,
 $B=\{x:\norm{x-x_0}\le r\}$ and let $Y$ be a real $n\times n$ matrix. Suppose
 \[
@@ -312,10 +318,17 @@ contains the real algebraic numbers, and so contains a copy of $L$.
 The scales are chosen so that all quantities are integers: $2^{52}J(x_0)$, $2^{78}F(x_0)$,
 $2^{68}YJ(x_0)$, $2^{68}\omega$ and $2^{94}YF(x_0)$. The two inequalities become
 $2^{68}\kappa+2^{68}\omega<2^{68}$ and
-$2^{94}\eta\le(2^{68}-2^{68}\kappa-2^{68}\omega)\cdot2^4$. The independent checker computes the
-same quantities in exact rationals, with a sharper bound for $\omega$: it merges equal
-monomials and uses the derivative itself, giving $\omega\le2.988\cdot10^{-2}$, $K\approx0.0327$
-and margin $31.0$.
+$2^{94}\eta\le(2^{68}-2^{68}\kappa-2^{68}\omega)\cdot2^4$.
+
+The independent checker expands the Brent polynomials itself, substitutes the fixed values,
+merges equal monomials and differentiates each $F_m$. In exact rationals its values of $\kappa$
+and $\eta$ are exactly $2^{-68}$ and $2^{-94}$ times the integers of \cref{thm:ineq}. For
+$\omega$ it uses a sharper bound: on $B$, each entry $J_{mv}$ changes by at most
+$\sum|c|\bigl(\prod_i(|\xi_i|+r)-\prod_i|\xi_i|\bigr)$, summed over the monomials
+$c\prod_iz_i$ of $\partial F_m/\partial x_v$, and $\omega$ is bounded by the maximum over $i$ of
+$\sum_v\sum_m|Y_{im}|$ times these bounds. This gives $\omega\le2.988\cdot10^{-2}$,
+$K\approx0.0327$ and margin $31.0$. The checker also recomputes the integer of \cref{thm:ineq}
+for $\omega$ by the definitions of the Lean module, and finds the same value.
 
 \section{What is checked, and by what}\label{sec:checks}
 
@@ -326,6 +339,39 @@ evaluation in the kernel. The headline statements are \lean{oct\_r24\_certificat
 \cref{thm:reduction} together with \cref{thm:ineq}, and \lean{oct\_r24\_two\_unit}, which is
 \cref{thm:two}. Both depend only on the axioms \code{propext}, \code{Classical.choice} and
 \code{Quot.sound}. \Cref{tab:checks} lists each claim and what checks it.
+
+The statement of \lean{oct\_r24\_certificate} is, with line breaks changed:
+{\small
+\begin{verbatim}
+theorem oct_r24_certificate :
+    (∀ (α : Type) [Lean.Grind.CommRing α] (z : Nat → α),
+        (∀ i, i < 88 → R24.F z i = 0) →
+        ∀ a, a < 8 → ∀ b, b < 8 → ∀ c, c < 8 →
+          R24.bsum z R24.terms24 a b c = ((T a b c : Int) : α)) ∧
+    R24.terms24.length = 24 ∧
+    R24.kappaNum + R24.omegaNum < 2 ^ 68 ∧
+    R24.etaNum ≤ (2 ^ 68 - R24.kappaNum - R24.omegaNum) * 2 ^ 4
+\end{verbatim}}
+\noindent Here \lean{T} is the octonion tensor, \lean{R24.terms24} the list of the $24$ terms
+of the ansatz with symbolic parameters, \lean{R24.bsum z R24.terms24 a b c} the entry
+$D(z)_{abc}$, and \lean{R24.F z i} the Brent polynomial of the $i$-th representative. The first
+conjunct is \cref{thm:reduction}. The integers \lean{R24.kappaNum}, \lean{R24.omegaNum} and
+\lean{R24.etaNum} are computed by definitions in the module from the data block and from the
+monomial lists of the $F_i$, one monomial per term; these are the lists for which
+\lean{brent\_eq\_msum} proves that they sum to $F_i$. Core Lean has neither real numbers nor
+derivatives, so the statement that these integers are $2^{68}\kappa$, $2^{68}\omega$ and
+$2^{94}\eta$ is not a Lean theorem. It rests on three facts, each read off from a short
+definition:
+\begin{enumerate}[leftmargin=*]
+\item \lean{Jpacked} differentiates each monomial $c\,z_iz_jz_k$ formally, with
+$\partial/\partial z_i=c\,z_jz_k$ for each free $z_i$, so it gives row $m$ of
+$J'=2^{52}J(x_0)$ in packed form;
+\item the base-$B$ unpacking in \lean{kappaNum} is correct whenever \lean{packing\_ok} holds
+(see below);
+\item \lean{Mrow} is $2^{52}M_m$ of \cref{lem:omega}, and \lean{F0num} is $2^{78}F(x_0)$.
+\end{enumerate}
+The checker tests (1), (2) and the claim about \lean{F0num} independently: its own $\kappa$ and
+$\eta$, computed from its own derivatives, equal the Lean integers exactly.
 
 \begin{table}[ht]
 \caption{What is checked, and by what. ``Checker'' is \code{verify.py}, written independently
@@ -344,14 +390,21 @@ $P_3,P_2$ generate $S_3\subset G_2$ & Lean \lean{S3\_relations}, \lean{S3\_aut};
 $512\to88$ reduction, every commutative ring (\cref{thm:reduction}) & Lean kernel; checker by
 expansion in $\ZZ[z_0,\dots,z_{107}]$\\
 \addlinespace[3pt]
-Krawczyk inequalities (\cref{thm:ineq}) & Lean kernel, exact integers; checker, exact
-rationals\\
+Krawczyk inequalities for the integers of \cref{thm:ineq} & Lean kernel, exact integers;
+checker, exact rationals\\
+\addlinespace[3pt]
+These integers are $2^{68}\kappa$, $2^{68}\omega$, $2^{94}\eta$ for $F$ & paper (formal
+derivatives and unpacking, this section); checker: its $\kappa$ and $\eta$ equal them exactly;
+not formalized\\
+\addlinespace[3pt]
+$\omega$ bounds $\norm{Y(J(z)-J(x_0))}$ on $B$ (\cref{lem:omega}) & proof in \cref{sec:cert};
+not formalized\\
 \addlinespace[3pt]
 The Lean data is this certificate & checker reads the Lean module, compares every table and
 recomputes the three integers of \cref{thm:ineq}; \code{src/emit\_lean\_data.py -{}-check}
 regenerates the data block from the certificate and compares it\\
 \addlinespace[3pt]
-Krawczyk's theorem (\cref{thm:krawczyk}) & proof in \cref{sec:cert}; not formalized\\
+Existence of a zero (\cref{thm:krawczyk}) & proof in \cref{sec:cert}; not formalized\\
 \addlinespace[3pt]
 $2$ must be a unit (\cref{thm:two}) & Lean \lean{oct\_r24\_two\_unit}\\
 \addlinespace[3pt]
@@ -405,8 +458,9 @@ on $H$ by characters ($P_3$ acts trivially) and on $P$ by two copies of $\mathbf
 $t_k,P_2t_k$ lie in $H\otimes H\otimes H$. So the blocks $HPP$, $PHP$ and $PPH$ of $\TO$ are
 produced by the three orbits alone, and on $PPP$ the orbits cancel. On $HHH$ the six terms give
 a tensor with flattening ranks $(4,4,4)$, and each orbit restricted to $HHH$ gives one with
-flattening ranks $(2,2,2)$. The Frobenius norm of the six-term part on
-$HHH$ is about $19$, against $4$ for $\TO$, so the two parts cancel substantially.
+flattening ranks $(2,2,2)$. In an orthonormal basis of $H$, the Frobenius norm of the
+six-term part on $HHH$ is about $19$, against $4$ for $\TO$, so the two parts cancel
+substantially.
 
 \subsection{Local geometry}\label{sec:geometry}
 Let $\Phi\colon(\RR^8\times\RR^8\times\RR^8)^{24}\to\RR^{512}$ map $24$ unrestricted terms to their
@@ -489,9 +543,9 @@ integer polynomial $Q$ (Lean: \lean{parity\_000}). So $2$ is a unit.
 The same argument applies to every triple in $\{0,1,2,3\}^3$ with an even number of indices in
 $\{2,3\}$, because $P_2$ fixes $e_0,\dots,e_3$ up to the signs $(1,1,-1,-1)$. These are exactly
 the $32$ representative equations whose non-constant coefficients are all even, and $16$ of them
-have constant term $\pm1$. A search over $\FF_2$ by local search found no solution, with best
-$18$ of $88$ equations unsatisfied (\cref{sec:negative}), and \cref{thm:two} shows that none
-exists.
+have constant term $\pm1$. Over $\FF_2$ these $16$ equations read $1=0$, so every point leaves at
+least $16$ of the $88$ equations unsatisfied. Local search over $\FF_2$ came close to this bound:
+its best point left $18$ unsatisfied (\cref{sec:negative}).
 
 \section{Searches that found nothing}\label{sec:negative}
 
@@ -501,7 +555,9 @@ where a better bound is not to be found.
 \item \emph{Rank $24$ without symmetry.} Alternating least squares followed by
 Levenberg--Marquardt on all $512$ equations converged
 for rank $25$ in $64$ of $64$ runs and for rank $24$ in $0$ of $216$ runs; the norms of the
-terms blew up.
+terms blew up. We do not know why. At random points the Jacobian of $\Phi$ has rank $512$, but at
+$x^*$ it has rank $494$ (\cref{sec:geometry}). One hypothesis, which we have not tested, is that
+this degeneracy makes such decompositions hard to reach without symmetry.
 \item \emph{Other ansätze of rank $24$.} An ansatz invariant only under the cyclic group
 $\langle P_3\rangle$, with six terms in $\Fix(P_3)$ and six orbits of three, converged in $40$
 of $200$ runs. It has $176$ equations in $216$ parameters, and its solutions include the $S_3$
@@ -518,7 +574,8 @@ factors cyclically. The tested subgroups include $D_6$, $A_4$, $S_4$, $S_3\times
 $S_3\times C_3$. In the square reductions with the cyclic factor permutation, the iterates
 approached a border-rank degeneration, with entries of size $10^5$ to $10^6$.
 \item \emph{Finite fields.} Local search for the $S_3$ ansatz over $\FF_p$ for
-$p\in\{2,3,5,7,11,13\}$ left at least $8$ of the $88$ equations unsatisfied.
+$p\in\{2,3,5,7,11,13\}$ left at least $8$ of the $88$ equations unsatisfied; for $p=2$ the
+best was $18$, and at least $16$ are forced (\cref{sec:parity}).
 \item \emph{Rational points.} Snapping coordinates of the $S_3$ family to rationals while staying
 on the family fixed only the $20$ gauge and pinned coordinates.
 \end{itemize}
@@ -568,6 +625,7 @@ cd src && cargo build --release --no-default-features
 ./target/release/fmm oct-cert-s3 --out new.cert.txt   # same bytes
 \end{verbatim}
 The repository runs \code{lake build}, the axiom audit and \code{verify.py} on every push.
+This paper describes release \code{v1.7.0} of the repository.
 
 \section{Open questions}
 

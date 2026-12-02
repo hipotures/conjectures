@@ -5,8 +5,12 @@
 - the reduction of the 512 equations to 88, over every commutative ring;
 - the certificate inequalities, evaluated in exact integers.
 
-Krawczyk's theorem, which turns these inequalities into a real solution, is proved in the paper
-and is not formalized.
+Two steps are proved in the paper and are not formalized:
+
+- the existence theorem (a Krawczyk-type test), which turns these inequalities into a real
+  solution;
+- the link between the integers evaluated by Lean and the Jacobian of the equations, that is,
+  formal differentiation, unpacking, and the bound ω of Lemma 4.2.
 
 Paper: [`paper.pdf`](paper.pdf) ([TeX](paper.tex)). Draft, not yet released.
 
@@ -14,7 +18,7 @@ Paper: [`paper.pdf`](paper.pdf) ([TeX](paper.tex)). Draft, not yet released.
 > doubling), R_ℝ(T_O) ≤ 24. The decomposition is defined over a real number field, so the
 > bound also holds over every real closed field. Previously 18 ≤ R_ℝ(T_O) ≤ 25
 > (Jain, arXiv:2608.16649, 2026). Over ℂ or ℚ(i) the octonions split, and a preprint of
-> Pullagurla (2026) announces a decomposition with 21 terms there.
+> Pullagurla (2026) gives a decomposition with 21 terms there.
 
 The decomposition is invariant under a group S₃ = ⟨P₃, P₂⟩ of signed-permutation automorphisms.
 It has two kinds of terms:
@@ -54,15 +58,17 @@ example ℤ or F₂, the 88 equations have no solution, because the equation for
 | P₃, P₂ are automorphisms generating S₃ | Lean `S3_relations`, `S3_aut`; `verify.py` |
 | 512 → 88 reduction over every commutative ring | Lean `reduction`, `decomp_of_F` (kernel: `zeros_ok`, `classes_ok`, `covered`); `verify.py`, by expansion in ℤ[z₀, …, z₁₀₇] |
 | Krawczyk inequalities | Lean `contraction`, `self_map` (kernel evaluation of `kappaNum`, `omegaNum`, `etaNum`); `verify.py`, in exact rationals and with a sharper ω (K = 0.0327) |
+| These integers are 2⁶⁸κ, 2⁶⁸ω, 2⁹⁴η for F (formal derivatives, base-2⁹² unpacking) | paper, Section 5; `verify.py` step 7: its own κ and η equal `kappaNum`/2⁶⁸ and `etaNum`/2⁹⁴ exactly; not formalized |
+| ω bounds Y(J(z) − J(x₀)) on the box (Lemma 4.2) | proof in Section 4 of the paper; not formalized |
 | The Lean data is this certificate | `verify.py` step 7: reads [`OctR24.lean`](../../lean/OctonionMM/OctR24.lean), compares every table and recomputes the three integers; `src/emit_lean_data.py --check` |
-| Krawczyk's theorem (the inequalities give a real zero) | proof in Section 4 of the paper; not formalized |
+| Existence theorem (Krawczyk-type test: the inequalities give a real zero) | proof in Section 4 of the paper; not formalized |
 | 2 must be a unit | Lean `oct_r24_two_unit` |
 | Structure of the solution (Section 6) | `analysis.py`: numerical, or exact where stated; not formalized |
 
 The headline Lean statements are:
 
 - `OctonionMM.oct_r24_certificate`, which states the reduction together with the two
-  inequalities;
+  inequalities (printed in Section 5 of the paper);
 - `OctonionMM.oct_r24_two_unit`.
 
 Both depend only on `propext`, `Classical.choice` and `Quot.sound`. They are proved in core
