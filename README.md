@@ -218,6 +218,37 @@ the octonion product defined by Cayley–Dickson doubling.
 </td>
 </tr>
 <tr>
+<td width="42%" valign="top"><a href="results/structured-matrix-products-n4-10/paper.pdf"><img src="assets/structured-matrix-products-n4-10/page1.png" alt="First page of the paper"></a></td>
+<td valign="top">
+
+### [Bilinear algorithms for structured matrix products of sizes 4 to 10, with Lean certificates](results/structured-matrix-products-n4-10/paper.pdf)
+
+Structured matrix multiplication · category A (Table 1) · 6 pages ·
+[v1.6.0, doi:10.5281/zenodo.24688884](https://doi.org/10.5281/zenodo.24688884)
+
+Seven entries of the ISSAC 2026 catalog of structured products improve at
+n = 4, 5. Five are below every published scheme over ℤ and over ℚ: **47** for
+two skew-symmetric 5×5 matrices (was 48), and **53**, **58**, **60**, **66**
+(were 54, 59, 64, 68). Two improve the published integer schemes: **41**
+(was 44) and **33** (was 35). The skew-symmetric Gram product at n = 6 drops
+from 57 to **55**.
+
+Explicit schemes for all 19 families of the catalog at n = 6, 7, 8 and for five
+of them at n = 9, 10, for example **243** instead of the naive 448 for a
+symmetric times a skew-symmetric 8×8 matrix. The improvements are theorems of
+the Lean kernel, as are two relations between families; the larger schemes are
+checked by an exact rational program.
+
+[PDF](results/structured-matrix-products-n4-10/paper.pdf) ·
+[TeX](results/structured-matrix-products-n4-10/paper.tex) ·
+[how it is checked](results/structured-matrix-products-n4-10/README.md) ·
+[Lean](lean/StructuredMM) ·
+[Rust/CUDA](results/structured-matrix-products-n4-10/src) ·
+[data](results/structured-matrix-products-n4-10/data)
+
+</td>
+</tr>
+<tr>
 <td width="42%" valign="top"><a href="results/octonion-multiplication-rank-24/paper.pdf"><img src="assets/octonion-multiplication-rank-24/page1.png" alt="First page of the paper"></a></td>
 <td valign="top">
 
@@ -249,37 +280,6 @@ certificate.
 [Python](results/octonion-multiplication-rank-24/verify.py) ·
 [Rust](results/octonion-multiplication-rank-24/src) ·
 [data](results/octonion-multiplication-rank-24/data)
-
-</td>
-</tr>
-<tr>
-<td width="42%" valign="top"><a href="results/structured-matrix-products-n4-10/paper.pdf"><img src="assets/structured-matrix-products-n4-10/page1.png" alt="First page of the paper"></a></td>
-<td valign="top">
-
-### [Bilinear algorithms for structured matrix products of sizes 4 to 10, with Lean certificates](results/structured-matrix-products-n4-10/paper.pdf)
-
-Structured matrix multiplication · category A (Table 1) · 6 pages ·
-[v1.6.0, doi:10.5281/zenodo.24688884](https://doi.org/10.5281/zenodo.24688884)
-
-Seven entries of the ISSAC 2026 catalog of structured products improve at
-n = 4, 5. Five are below every published scheme over ℤ and over ℚ: **47** for
-two skew-symmetric 5×5 matrices (was 48), and **53**, **58**, **60**, **66**
-(were 54, 59, 64, 68). Two improve the published integer schemes: **41**
-(was 44) and **33** (was 35). The skew-symmetric Gram product at n = 6 drops
-from 57 to **55**.
-
-Explicit schemes for all 19 families of the catalog at n = 6, 7, 8 and for five
-of them at n = 9, 10, for example **243** instead of the naive 448 for a
-symmetric times a skew-symmetric 8×8 matrix. The improvements are theorems of
-the Lean kernel, as are two relations between families; the larger schemes are
-checked by an exact rational program.
-
-[PDF](results/structured-matrix-products-n4-10/paper.pdf) ·
-[TeX](results/structured-matrix-products-n4-10/paper.tex) ·
-[how it is checked](results/structured-matrix-products-n4-10/README.md) ·
-[Lean](lean/StructuredMM) ·
-[Rust/CUDA](results/structured-matrix-products-n4-10/src) ·
-[data](results/structured-matrix-products-n4-10/data)
 
 </td>
 </tr>
