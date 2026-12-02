@@ -223,7 +223,8 @@ the octonion product defined by Cayley–Dickson doubling.
 
 ### [Octonion multiplication has real tensor rank at most 24](results/octonion-multiplication-rank-24/paper.pdf)
 
-Octonion multiplication · category B · 11 pages · v1.7.0
+Octonion multiplication · category B · 11 pages ·
+[v1.7.0, doi:10.5281/zenodo.24750948](https://doi.org/10.5281/zenodo.24750948)
 
 The product of two octonions needs at most **24** real multiplications, one
 fewer than the bound 25 of Jain (2026). The decomposition is invariant under a

@@ -12,7 +12,7 @@ Two steps are proved in the paper and are not formalized:
 - the link between the integers evaluated by Lean and the Jacobian of the equations, that is,
   formal differentiation, unpacking, and the bound ω of Lemma 4.2.
 
-Release v1.7.0.
+Release v1.7.0, [doi:10.5281/zenodo.24750948](https://doi.org/10.5281/zenodo.24750948).
 Paper: [`paper.pdf`](paper.pdf) ([TeX](paper.tex)).
 
 > **Theorem.** For the tensor T_O of octonion multiplication (e_i e_j = ±e_k, Cayley–Dickson
