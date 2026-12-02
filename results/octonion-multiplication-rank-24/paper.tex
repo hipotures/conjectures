@@ -128,7 +128,7 @@ $\FF_2$.
 
 The proof is one line (\cref{sec:parity}) and is checked by the Lean kernel.
 
-\section{The tensor and the symmetry group}\label{sec:tensor}
+\section{The tensor and the symmetry group}
 
 We use the conventions of~\cite{Mar26b}, which are those of~\cite{Jai26}. The Cayley--Dickson
 doubling of an algebra $A$ with involution is $A\oplus A$ with
@@ -348,7 +348,7 @@ Krawczyk inequalities (\cref{thm:ineq}) & Lean kernel, exact integers; checker, 
 rationals\\
 \addlinespace[3pt]
 The Lean data is this certificate & checker reads the Lean module, compares every table and
-recomputes the three integers of \cref{thm:ineq}; \code{src/emit\_lean\_data.py --check}
+recomputes the three integers of \cref{thm:ineq}; \code{src/emit\_lean\_data.py -{}-check}
 regenerates the data block from the certificate and compares it\\
 \addlinespace[3pt]
 Krawczyk's theorem (\cref{thm:krawczyk}) & proof in \cref{sec:cert}; not formalized\\
@@ -555,7 +555,7 @@ free parameters, $X$ and the $88$ rows of $Y'$.
 module and checks that its data is this certificate.
 \item \code{analysis.py}: \cref{sec:structure}.
 \item \code{src/emit\_lean\_data.py}: writes the data block of the Lean module; with
-\code{--check} it confirms that the block in the module is generated from the certificate.
+\code{-{}-check} it confirms that the block in the module is generated from the certificate.
 \end{itemize}
 To reproduce:
 \begin{verbatim}
