@@ -1,0 +1,572 @@
+\pdfoutput=1
+\documentclass[11pt]{amsart}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=1.15in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage{orcidlink}
+\usepackage[capitalise,nameinlink]{cleveref}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{question}[theorem]{Question}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\leanus}{\textunderscore\allowbreak}
+\newcommand{\lean}[1]{{\ttfamily\let\_\leanus #1}}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\R}{\operatorname{R}}
+\newcommand{\QQ}{\mathbb{Q}}
+\newcommand{\ZZ}{\mathbb{Z}}
+\newcommand{\RR}{\mathbb{R}}
+\newcommand{\CC}{\mathbb{C}}
+\newcommand{\FF}{\mathbb{F}}
+\newcommand{\OO}{\mathbb{O}}
+\newcommand{\HH}{\mathbb{H}}
+\newcommand{\TO}{T_{\OO}}
+\newcommand{\Fix}{\operatorname{Fix}}
+\newcommand{\norm}[1]{\lVert #1\rVert_\infty}
+
+\title[Octonion multiplication has real rank at most 24]{Octonion multiplication has real tensor rank at most 24}
+
+\author[A. Marsza\l{}ek]{Andrzej Marsza\l{}ek\,\orcidlink{0009-0006-6148-2965}}
+\address{Independent Researcher}
+\urladdr{https://github.com/hipotures/conjectures}
+
+\subjclass[2020]{68Q17, 15A69, 17A75, 65G20, 68V15}
+\keywords{octonions, bilinear complexity, tensor rank, Krawczyk operator, interval methods,
+symmetric decompositions, Lean 4}
+
+\date{2 December 2026}
+
+\begin{document}
+
+\begin{abstract}
+We prove that the bilinear map of octonion multiplication has tensor rank at most $24$ over
+$\RR$. The previous bound was $25$, due to Jain. The decomposition is
+invariant under a subgroup $S_3$ of the automorphism group $G_2$. It consists of three pairs of
+terms built from a quaternion subalgebra and three orbits of six terms. By symmetry, the $512$
+equations for a rank-$24$ decomposition reduce to $88$ polynomial equations in $88$ unknowns. A
+Krawczyk certificate, consisting of a dyadic centre, a dyadic approximate inverse of the
+Jacobian and a box of radius $2^{-22}$, shows that these equations have a real solution in the
+box. The discrete part of the proof is checked by the kernel of Lean~4 without external
+computation. This part consists of the reduction from $512$ to $88$ equations over every
+commutative ring and the evaluation of the certificate inequalities in exact integer
+arithmetic. Krawczyk's theorem, which turns these inequalities into a real solution, is proved
+in the paper and is not formalized. A separately written checker repeats every step in exact
+rational arithmetic. The solution is an algebraic point; at precision $600$ digits, PSLQ finds
+no polynomial of degree at most $12$ with moderate coefficients that vanishes at any of its
+coordinates. We also show, with a Lean proof, that this symmetric ansatz has no solution over
+any commutative ring in which $2$ is not a unit. We describe the local geometry of the
+solution and searches for decompositions with more symmetry or of smaller rank. These searches
+found nothing.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+
+Let $K$ be a field or, more generally, a commutative ring. The tensor rank $\R_K(T)$ of
+$T\in K^p\otimes K^q\otimes K^s$ is the least $r$ such that
+$T=\sum_{\rho=1}^r u_\rho\otimes v_\rho\otimes w_\rho$. If $T$ is the coefficient tensor of a
+bilinear map $\varphi$, such a decomposition is a bilinear algorithm with $r$ non-scalar
+multiplications, $\varphi(x,y)=\sum_\rho(u_\rho\cdot x)(v_\rho\cdot y)\,w_\rho$.
+
+For the octonions $\OO$, the coordinatewise product uses $64$ real multiplications, and the
+explicit algorithms of Cariow and Cariowa use $32$~\cite{CC12} and $30$~\cite{CC15}. Jain
+proved \mbox{$18\le\R_\RR(\TO)\le25$}~\cite{Jai26}. His lower bound is formalized in Lean
+with Mathlib. His upper bound comes from a numerical decomposition and a Krawczyk
+certificate~\cite{Kra69}: the existence theorem behind the certificate is proved in Lean, and
+its inequalities are checked in exact rational arithmetic outside the kernel. An explicit
+decomposition of rank $25$ with coefficients in $\{0,\pm\frac12,\pm1,\pm2\}$, exact over
+$\ZZ[1/2]$, was given in~\cite{Mar26b}.
+
+\begin{theorem}\label{thm:main}
+$\R_\RR(\TO)\le24$. More precisely, there is a real number field $L\subset\RR$ with
+$\R_L(\TO)\le24$, and hence $\R_F(\TO)\le24$ for every real closed field $F$ and for
+$F=\CC$.
+\end{theorem}
+
+The decomposition has an exact symmetry group $S_3\subset G_2=\operatorname{Aut}(\OO)$
+(\cref{sec:ansatz}), and its existence is proved by an interval Newton argument around a
+numerical solution (\cref{sec:cert}). The division of labour between the Lean kernel and the
+paper is the reverse of Jain's. Here the kernel checks the reduction of $512$ equations to $88$
+for every commutative ring (\cref{thm:reduction}) and evaluates the certificate inequalities
+exactly (\cref{thm:ineq}). Krawczyk's theorem (\cref{thm:krawczyk}), a short argument from
+Banach's fixed point theorem, is proved in the paper. A complete formal proof would need both
+halves. \Cref{sec:checks} lists what is checked, and by what.
+
+The solution $x^*$ is an isolated nonsingular zero of a square system with rational
+coefficients, so its coordinates are algebraic numbers. We did not find their minimal
+polynomials, and \cref{sec:structure} gives lower bounds on their size. The rank-$25$ scheme
+of~\cite{Mar26b} has the denominator $2$, and the ansatz used here cannot avoid it.
+
+\begin{theorem}\label{thm:two}
+If the $88$ equations of the ansatz of \cref{sec:ansatz} have a solution over a commutative
+ring $A$, then $2$ is a unit in $A$. In particular they have no solution over $\ZZ$ or over
+$\FF_2$.
+\end{theorem}
+
+The proof is one line (\cref{sec:parity}) and is checked by the Lean kernel.
+
+\section{The tensor and the symmetry group}\label{sec:tensor}
+
+We use the conventions of~\cite{Mar26b}, which are those of~\cite{Jai26}. The Cayley--Dickson
+doubling of an algebra $A$ with involution is $A\oplus A$ with
+$(a,b)(c,d)=(ac-\bar d\,b,\ da+b\,\bar c)$ and $\overline{(a,b)}=(\bar a,-b)$. Doubling
+$K$ three times gives $K^8$ with basis $e_0,\dots,e_7$, where $e_0=1$ and
+$e_ie_j=\pm e_{i\oplus j}$ ($\oplus$ is bitwise exclusive or). The tensor $\TO$ has entries
+$(\TO)_{ijk}$, the coefficient of $e_k$ in $e_ie_j$. It has $64$ nonzero entries, all $\pm1$.
+
+The independent checker verifies the following as polynomial identities: the unit; the rule
+$e_ie_j=\pm e_{i\oplus j}$; alternativity $x(xy)=(xx)y$ and $(yx)x=y(xx)$; and the Hurwitz
+identity $N(xy)=N(x)N(y)$ for $N(x)=\sum_ix_i^2$. Lean proves the Hurwitz identity for all
+integer octonions (\lean{norm\_omul}). The checker also finds an explicit isomorphism to the
+Fano-plane convention $f_if_{i+1}=f_{i+3}$ (indices modulo $7$) of Baez~\cite{Baez02}: the map
+$e_i\mapsto s_if_{\pi(i)}$ with $\pi=(0,1,2,4,3,7,5,6)$ and $s=(1,1,1,1,1,1,1,-1)$.
+
+A signed permutation $g\colon e_i\mapsto s_ie_{\pi(i)}$ is an automorphism of $\OO$ if and only
+if
+\[
+  s_as_bs_c\,(\TO)_{\pi(a)\pi(b)\pi(c)}=(\TO)_{abc}\qquad\text{for all }a,b,c.
+\]
+Let $P_3$ and $P_2$ be the signed permutations with
+\[
+  \begin{array}{rl}
+  P_3:& \pi=(0,1,4,5,6,7,2,3),\quad s=(1,1,1,1,1,-1,1,-1),\\
+  P_2:& \pi=(0,1,2,3,6,7,4,5),\quad s=(1,1,-1,-1,-1,1,-1,1).
+  \end{array}
+\]
+Thus $P_3$ permutes $e_2\to e_4\to e_6\to e_2$ and $e_3\to e_5\to-e_7\to e_3$, and $P_2$ fixes
+$e_0,e_1$, negates $e_2,e_3$ and exchanges $e_4\leftrightarrow-e_6$ and $e_5\leftrightarrow e_7$.
+Both are automorphisms. They satisfy $P_3^3=P_2^2=1$ and $P_2P_3P_2=P_3^2$, and they generate a
+group isomorphic to $S_3$ (Lean: \lean{S3\_relations}, \lean{S3\_aut}). The fixed space
+\[
+  H=\Fix(P_3)=\operatorname{span}(e_0,\ e_1,\ e_2+e_4+e_6,\ e_3+e_5-e_7)
+\]
+is a subalgebra, since it is the fixed space of an automorphism. It is $4$-dimensional,
+contains $1$, and the restriction of $N$ to it is positive definite, so $H\cong\HH$.
+
+The character of $S_3$ on $\OO$ takes the value $8$ at the identity, $2$ on the $3$-cycles and
+$0$ on the involutions. Hence $\OO\cong2\cdot\mathbf1_+\oplus2\cdot\mathbf1_-\oplus2\cdot
+\mathbf2$, where $\mathbf1_\pm$ are the characters with $P_3\mapsto1$, $P_2\mapsto\pm1$, and
+$\mathbf2$ is the $2$-dimensional irreducible representation. The space of invariants of
+$\OO^{\otimes3}$ has dimension $(8^3+2\cdot2^3+3\cdot0^3)/6=88$.
+
+\section{The ansatz and the reduction to 88 equations}\label{sec:ansatz}
+
+Let $z=(z_0,\dots,z_{107})$ be parameters. For $k=0,1,2$ the parameters
+$z_{12k},\dots,z_{12k+11}$ define three vectors $a_k,b_k,c_k\in H$ in the basis of $H$ above;
+for example, the coordinates of $a_k$ in $e_0,\dots,e_7$ are
+\[
+  (z_{12k},\ z_{12k+1},\ z_{12k+2},\ z_{12k+3},\ z_{12k+2},\ z_{12k+3},\ z_{12k+2},\ -z_{12k+3}).
+\]
+Further, $z_{36+24k},\dots,z_{59+24k}$ are the coordinates of three vectors
+$u_k,v_k,w_k\in\OO$. The $24$ terms are
+\[
+  t_k=a_k\otimes b_k\otimes c_k,\quad P_2t_k\qquad\text{and}\qquad g\,(u_k\otimes v_k\otimes w_k),
+  \ g\in S_3,
+\]
+for $k=0,1,2$, where $g$ acts diagonally. Since $P_3$ fixes $t_k$ and $P_3P_2=P_2P_3^2$, the
+pair $\{t_k,P_2t_k\}$ is $S_3$-stable. So the sum $D(z)$ of the $24$ terms is an $S_3$-invariant
+tensor, and so is $\TO$. The equation $D(z)=\TO$ is the system of $512$ Brent equations
+$B_{abc}(z)=0$, one for each index triple. Each $B_{abc}$ is a polynomial with integer
+coefficients whose monomials are squarefree and of degree $3$.
+
+The group $S_3$ permutes the $512$ index triples up to sign, with $120$ orbits. On $32$ orbits,
+all of size $3$, some element of the stabilizer acts by $-1$. On these $96$ triples every
+invariant tensor vanishes, and so does $B_{abc}$. The other $88$ orbits have sizes $1$, $3$ and
+$6$ ($8$, $24$ and $56$ orbits). Along an orbit, the Brent polynomials agree up to sign. In
+Lean this is checked without group theory:
+
+\begin{theorem}[Lean: \lean{reduction}, \lean{decomp\_of\_F}]\label{thm:reduction}
+Let $F_0,\dots,F_{87}$ be the Brent polynomials of the lexicographically first triple of each
+of the $88$ classes. For every commutative ring $A$ and every $z\in A^{108}$, if
+$F_i(z)=0$ for all $i$ then $D(z)=\TO$ in $A^8\otimes A^8\otimes A^8$.
+\end{theorem}
+
+\begin{proof}[How it is checked]
+The kernel expands each $B_{abc}$ as a list of signed monomials (one per term, before any
+merging). It then checks the following. For each of $96$ triples, $(\TO)_{abc}=0$ and the
+monomials cancel in pairs of opposite sign (\lean{zeros\_ok}). For each of the other $416$
+triples, the list is a permutation of $\pm$ the list of its representative, with the matching
+sign on $(\TO)_{abc}$ (\lean{classes\_ok}). Every triple is covered (\lean{covered}). The
+lemma \lean{msum\_perm} turns a permutation of monomial lists into an identity of sums in any
+commutative ring, and \lean{reduction} combines the three facts.
+\end{proof}
+
+Twenty parameters are fixed so that the system becomes square. The rescalings
+$(u,v,w)\mapsto(\lambda u,\mu v,(\lambda\mu)^{-1}w)$ of each of the six generating terms allow
+the largest coordinate of each $a_k,b_k,u_k,v_k$ to be set to $1$; this fixes twelve
+parameters. Eight more were set to $0$ (\cref{sec:repro}). The fixed values are
+\begin{align*}
+  z_i&=1\quad\text{for } i\in\{3,7,13,18,24,31,42,51,60,70,84,95\},\\
+  z_i&=0\quad\text{for } i\in\{12,23,44,46,54,91,92,94\}.
+\end{align*}
+This leaves $88$ free parameters $x\in\RR^{88}$ and the square system $F(x)=0$, where
+$F=(F_0,\dots,F_{87})$ with the fixed values substituted.
+
+\section{The certificate}\label{sec:cert}
+
+We use the maximum norm on $\RR^{88}$ and the induced norm $\norm{M}=\max_i\sum_j|M_{ij}|$ on
+matrices. Let $J(x)$ denote the Jacobian of $F$ at $x$.
+
+\begin{theorem}[Krawczyk~\cite{Kra69}; see also~\cite{Moo77,Rum10}]\label{thm:krawczyk}
+Let $F\colon\RR^n\to\RR^n$ be $C^1$, let $x_0\in\RR^n$, $r>0$,
+$B=\{x:\norm{x-x_0}\le r\}$ and let $Y$ be a real $n\times n$ matrix. Suppose
+\[
+  \kappa=\norm{I-YJ(x_0)},\qquad \omega\ge\sup_{z\in B}\norm{Y(J(z)-J(x_0))},\qquad
+  \eta=\norm{YF(x_0)}
+\]
+satisfy $K=\kappa+\omega<1$ and $\eta\le(1-K)r$. Then $F$ has exactly one zero in $B$, and
+$J$ is invertible there.
+\end{theorem}
+
+\begin{proof}
+Let $N(x)=x-YF(x)$. For $z\in B$ we have $\norm{I-YJ(z)}\le\kappa+\omega=K$. For $x,x'\in B$,
+\[
+  N(x)-N(x')=\int_0^1\bigl(I-YJ(x'+t(x-x'))\bigr)(x-x')\,dt,
+\]
+and $B$ is convex, so $\norm{N(x)-N(x')}\le K\norm{x-x'}$. Moreover
+$\norm{N(x)-x_0}\le\norm{N(x)-N(x_0)}+\norm{N(x_0)-x_0}\le Kr+\eta\le r$, so $N$ maps $B$ to
+itself. By Banach's fixed point theorem $N$ has exactly one fixed point $x^*\in B$, that is,
+$YF(x^*)=0$. Since $\norm{I-YJ(x_0)}<1$, the matrix $YJ(x_0)$ is invertible, so $Y$ is
+invertible and $F(x^*)=0$. Any zero of $F$ in $B$ is a fixed point of $N$. Finally
+$\norm{I-YJ(x^*)}\le K<1$, so $J(x^*)$ is invertible.
+\end{proof}
+
+The bound $\omega$ is easy to obtain here because every monomial is squarefree. Write
+$r_j=r$ if parameter $j$ is free and $r_j=0$ if it is fixed.
+
+\begin{lemma}\label{lem:omega}
+For a monomial $c\,z_iz_jz_k$ and $z$ with $|z_l-x_l|\le r_l$ for all $l$,
+\[
+  |c\,z_jz_k-c\,x_jx_k|\le|c|\bigl((|x_j|+r_j)(|x_k|+r_k)-|x_j||x_k|\bigr).
+\]
+Let $M_m$ be the sum of these bounds over all occurrences of free parameters in the monomials of
+$F_m$, with one summand for each term of the ansatz. Then
+$\sup_{z\in B}\norm{Y(J(z)-J(x_0))}\le\max_i\sum_m|Y_{im}|M_m$.
+\end{lemma}
+
+\begin{proof}
+$z_jz_k-x_jx_k=(z_j-x_j)z_k+x_j(z_k-x_k)$, whose absolute value is at most
+$r_j(|x_k|+r_k)+|x_j|r_k$. The entry $\partial F_m/\partial x_v$ is the sum, over the
+occurrences of $v$ in the monomials of $F_m$, of the product of the other two factors, so
+$\sum_v|J(z)_{mv}-J(x_0)_{mv}|\le M_m$.
+\end{proof}
+
+\begin{theorem}[Lean: \lean{contraction}, \lean{self\_map}]\label{thm:ineq}
+Let $x_0=X/2^{26}$ and $Y=Y'/2^{16}$, where $X\in\ZZ^{88}$ and $Y'\in\ZZ^{88\times88}$ are
+given in the certificate file, and let $r=2^{-22}$. Let $\kappa,\eta$ be as in
+\cref{thm:krawczyk}, and let $\omega$ be the bound of \cref{lem:omega}. Then
+\begin{align*}
+  2^{68}\kappa&=843141498198319178,\\
+  2^{68}\omega&=9551621777728430176,\\
+  2^{94}\eta&=147177257832388018368,
+\end{align*}
+so $\kappa\approx2.857\cdot10^{-3}$, $\omega\approx3.236\cdot10^{-2}$, $K\approx0.0352<1$
+and $\eta\approx7.43\cdot10^{-9}\le(1-K)r\approx2.30\cdot10^{-7}$. The margin
+$(1-K)r/\eta$ is about $31$.
+\end{theorem}
+
+\begin{proof}[Proof of \cref{thm:main}]
+By \cref{thm:ineq,lem:omega} the hypotheses of \cref{thm:krawczyk} hold, so $F$ has a zero
+$x^*$ with $\norm{x^*-x_0}\le2^{-22}$. With the fixed values, it gives $z^*\in\RR^{108}$ with
+$F_i(z^*)=0$ for all $i$, and by \cref{thm:reduction} the $24$ terms at $z^*$ decompose $\TO$.
+The zero $x^*$ is isolated and nonsingular, and $F$ has rational coefficients. So $x^*$ is an
+isolated point of the complex zero set of $F$, which is defined over $\QQ$. Hence its
+coordinates are algebraic and $L=\QQ(x^*)$ is a real number field. Every real closed field
+contains the real algebraic numbers, and so contains a copy of $L$.
+\end{proof}
+
+The scales are chosen so that all quantities are integers: $2^{52}J(x_0)$, $2^{78}F(x_0)$,
+$2^{68}YJ(x_0)$, $2^{68}\omega$ and $2^{94}YF(x_0)$. The two inequalities become
+$2^{68}\kappa+2^{68}\omega<2^{68}$ and
+$2^{94}\eta\le(2^{68}-2^{68}\kappa-2^{68}\omega)\cdot2^4$. The independent checker computes the
+same quantities in exact rationals, with a sharper bound for $\omega$: it merges equal
+monomials and uses the derivative itself, giving $\omega\le2.988\cdot10^{-2}$, $K\approx0.0327$
+and margin $31.0$.
+
+\section{What is checked, and by what}\label{sec:checks}
+
+The Lean development is the module \code{OctonionMM/OctR24.lean} of the library of~\cite{Mar26b}.
+It uses only the Lean~4 core library (version 4.36.0~\cite{Lean4}), without Mathlib and without
+\code{native\_decide}. Every finite statement is proved by \code{decide +kernel}, that is, by
+evaluation in the kernel. The headline statements are \lean{oct\_r24\_certificate}, which is
+\cref{thm:reduction} together with \cref{thm:ineq}, and \lean{oct\_r24\_two\_unit}, which is
+\cref{thm:two}. Both depend only on the axioms \code{propext}, \code{Classical.choice} and
+\code{Quot.sound}.
+
+\begin{table}[ht]
+\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.36\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+Claim & Checked by \\
+\midrule
+$\TO$ is octonion multiplication & Lean \code{Basic.lean} (Cayley--Dickson doubling,
+\lean{norm\_omul}); checker: Lean transcription, alternativity, Hurwitz, Baez isomorphism\\
+$P_3,P_2$ generate $S_3\subset G_2$ & Lean \lean{S3\_relations}, \lean{S3\_aut}; checker\\
+$512\to88$ reduction, every commutative ring (\cref{thm:reduction}) & Lean kernel; checker by
+expansion in $\ZZ[z_0,\dots,z_{107}]$\\
+Krawczyk inequalities (\cref{thm:ineq}) & Lean kernel, exact integers; checker, exact
+rationals\\
+The Lean data is this certificate & checker reads the Lean module and compares every table,
+and recomputes the three integers of \cref{thm:ineq}\\
+Krawczyk's theorem (\cref{thm:krawczyk}) & proof in \cref{sec:cert}; not formalized\\
+$2$ must be a unit (\cref{thm:two}) & Lean \lean{oct\_r24\_two\_unit}\\
+Structure of the solution (\cref{sec:structure}) & \code{analysis.py}; numerical
+or exact as stated; not formalized\\
+\bottomrule
+\end{tabularx}
+\caption{What is checked, and by what. ``Checker'' is \code{verify.py}, written independently
+of the program that found the certificate; it uses the Python standard library only.}
+\label{tab:checks}
+\end{table}
+
+\Cref{thm:ineq} is an evaluation that a naive kernel computation makes slow. The product
+$YJ(x_0)$ alone has $88^3\approx6.8\cdot10^5$ multiplications, and the first version took more
+than two minutes and $24$\,GB of memory. The module uses three devices, each of which is part of
+the statement and must be read with it.
+\begin{enumerate}[leftmargin=*]
+\item The rows of $Y'$ and the parameter tables are packed into large natural numbers and
+unpacked by division with remainder. This is fast in the kernel because arithmetic on natural
+number literals is done by GMP.
+\item Row $m$ of $2^{52}J(x_0)$ is stored as one integer $\sum_jJ_{mj}B^j$ with $B=2^{92}$.
+Row $i$ of $2^{68}YJ(x_0)$ is then the single integer $\sum_mY'_{im}(\text{row }m)=\sum_jE_{ij}B^j$.
+\item A separate theorem (\lean{packing\_ok}) proves $|E_{ij}|\le\sum_m|Y'_{im}|\sum_l|J_{ml}|<2^{91}$.
+So after adding $\sum_j2^{91}B^j$ every base-$B$ digit is $E_{ij}+2^{91}\in[0,B)$, and
+$E_{ij}$ is read off by one division and one remainder.
+\end{enumerate}
+The module builds in $48$\,s with a peak memory of $2.7$\,GB on one core of a desktop
+computer. The independent checker takes $2$\,s.
+
+\section{The structure of the solution}\label{sec:structure}
+
+The results in this section are not needed for \cref{thm:main}. They are computed by
+\code{analysis.py} from the polished solution, and \cref{sec:parity} is also checked by Lean.
+
+\subsection{Polishing and algebraic degree}
+Newton's method from $x_0$ converges quadratically to $x^*$. The residual is zero at $360$
+digits after six steps, and $\norm{x^*-x_0}=7.43\cdot10^{-9}$, well inside the box. The file
+\code{data/oct\_r24\_xstar.txt} gives $x^*$ and the $24$ terms to $60$ digits. For each of the
+$88$ coordinates, PSLQ~\cite{FBA99} at $600$ digits finds no integer polynomial of degree at
+most $12$ with coefficient vector of Euclidean norm below $10^{36}$ that vanishes at the
+coordinate. So no coordinate has a minimal polynomial of degree at most $12$ with small
+coefficients. A compact algebraic description of the decomposition, which would replace the
+certificate, would have to be of higher degree.
+
+\subsection{The quaternion block}
+Write $\OO=H\oplus P$ with $P=H^\perp$; both are $S_3$-stable. Since $HH\subseteq H$,
+$HP\subseteq P$, $PH\subseteq P$ and $PP\subseteq H$, the tensor $\TO$ is nonzero only on the
+blocks $HHH$, $HPP$, $PHP$ and $PPH$; on $HHH$ it is quaternion multiplication. The $88$
+invariant equations split by block as $32$ ($HHH$), $16$ ($HPP$), $16$ ($PHP$), $16$ ($PPH$) and
+$8$ ($PPP$). The blocks $HHP$, $HPH$ and $PHH$ contain no invariant tensors, because $S_3$ acts
+on $H$ by characters ($P_3$ acts trivially) and on $P$ by two copies of $\mathbf2$. The six terms
+$t_k,P_2t_k$ lie in $H\otimes H\otimes H$. So the blocks $HPP$, $PHP$ and $PPH$ of $\TO$ are
+produced by the three orbits alone, and on $PPP$ the orbits cancel. On $HHH$ the six terms give
+a tensor with flattening ranks $(4,4,4)$, and each orbit restricted to $HHH$ gives one with
+flattening ranks $(2,2,2)$. The Frobenius norm of the six-term part on
+$HHH$ is about $19$, against $4$ for $\TO$, so the two parts cancel substantially.
+
+\subsection{Local geometry}
+Let $\Phi\colon(\RR^8\times\RR^8\times\RR^8)^{24}\to\RR^{512}$ map $24$ unrestricted terms to their
+sum. At the terms of $x^*$ its Jacobian has numerical rank $494$. Elimination with complete
+pivoting in double precision, with entries rounded from a $330$-digit approximation of $x^*$,
+gives the pivots $1.13\cdot10^{-2}$ and then $1.35\cdot10^{-14}$. So $x^*$ is a critical point of
+$\Phi$. The
+kernel, of dimension $82$, bounds the dimension of the set of rank-$24$ decompositions near
+$x^*$ from above. Known directions in it span $69$ dimensions (numerically):
+\begin{itemize}
+\item $48$ from the rescalings of the factors of each term;
+\item $14$ more from the Lie algebra of $G_2$, the derivations of $\OO$;
+\item $7$ more from the $S_3$ family itself.
+\end{itemize}
+The $S_3$ family is the zero set of the $88$ equations in all $108$ parameters, which is smooth
+of dimension $20$ near $z^*$ because its Jacobian has rank $88$ (by \cref{thm:krawczyk}, the
+$88\times88$ block of the free parameters is invertible at $x^*$). The centralizer of $S_3$ in
+$G_2$ is $1$-dimensional; its generator moves $z^*$, and not by a rescaling. Thirteen kernel
+directions are not explained by these symmetries.
+
+\subsection{Two must be a unit}\label{sec:parity}
+\begin{proof}[Proof of \cref{thm:two}]
+$P_2$ fixes $e_0$, and it permutes the $24$ terms of the ansatz in $12$ pairs of terms with the
+same parameters (\lean{half12} lists one term of each pair). Hence the $(0,0,0)$ entries of the
+two terms of a pair are the same monomial. Since $(\TO)_{000}=1$, the Brent equation of $(0,0,0)$ reads $2Q(z)-1=0$ for an
+integer polynomial $Q$ (Lean: \lean{parity\_000}). So $2$ is a unit.
+\end{proof}
+
+The same argument applies to every triple in $\{0,1,2,3\}^3$ with an even number of indices in
+$\{2,3\}$, because $P_2$ fixes $e_0,\dots,e_3$ up to the signs $(1,1,-1,-1)$. These are exactly
+the $32$ representative equations whose non-constant coefficients are all even, and $16$ of them
+have constant term $\pm1$. A search over $\FF_2$ by local search found no solution, with best
+$18$ of $88$ equations unsatisfied (\cref{sec:negative}), and \cref{thm:two} shows that none
+exists.
+
+\section{Searches that found nothing}\label{sec:negative}
+
+The following computations are heuristics and prove nothing. We list them because they suggest
+where a better bound is not to be found.
+\begin{itemize}[leftmargin=*]
+\item \emph{Rank $24$ without symmetry.} Alternating least squares followed by
+Levenberg--Marquardt on all $512$ equations converged
+for rank $25$ in $64$ of $64$ runs and for rank $24$ in $0$ of $216$ runs; the norms of the
+terms blew up.
+\item \emph{Other ansätze of rank $24$.} An ansatz invariant only under the cyclic group
+$\langle P_3\rangle$, with six terms in $\Fix(P_3)$ and six orbits of three, converged in $40$
+of $200$ runs. This is a second family, with $176$ equations in $216$ parameters. An ansatz
+with three fixed terms and seven orbits did not converge, and neither did a $P_3$-ansatz with
+paired orbits.
+\item \emph{Rank $23$ and $22$.} $P_3$-invariant ansätze of rank $23$ (two shapes, $200$ runs
+each) and $S_3$-invariant ansätze of rank $22$ and $23$ (all four parity types of the fixed
+terms, $40$ runs each) did not converge; the best residuals were between $6\cdot10^{-3}$ and
+$1.3\cdot10^{-2}$.
+\item \emph{More symmetry.} No solution was found for any tested group of order at least $12$
+generated by signed-permutation automorphisms and a symmetry that permutes the three tensor
+factors cyclically. The tested subgroups include $D_6$, $A_4$, $S_4$, $S_3\times S_3$ and
+$S_3\times C_3$. In the square reductions with the cyclic factor permutation, the iterates
+approached a border-rank degeneration, with entries of size $10^5$ to $10^6$.
+\item \emph{Finite fields.} Local search for the $S_3$ ansatz over $\FF_p$ for
+$p\in\{2,3,5,7,11,13\}$ left at least $8$ of the $88$ equations unsatisfied.
+\item \emph{Rational points.} Snapping coordinates of the $S_3$ family to rationals while staying
+on the family fixed only the $20$ gauge and pinned coordinates.
+\end{itemize}
+
+\section{How the certificate was found, and reproduction}\label{sec:repro}
+
+The certificate was produced by the program \code{fmm oct-cert-s3} (Rust; \code{src/} in the
+result folder). It proceeds in four steps.
+\begin{enumerate}[leftmargin=*]
+\item Starting from $80$ random Gaussian points, it runs $220$ Levenberg--Marquardt steps on
+the $88$ equations in $108$ unknowns. It keeps the converged solution with the smallest maximal
+coordinate; $7$ of the $80$ runs converged.
+\item It fixes the twelve rescaling gauges as in \cref{sec:ansatz}.
+\item It sets eight small coordinates to $0$ one at a time. Each is moved to $0$ in four steps,
+with a Gauss--Newton retraction onto the solution set after each step.
+\item It refines the square system by Newton's method and inverts the Jacobian in double
+precision. Finally it rounds $x_0$ to multiples of $2^{-26}$ and $Y$ to multiples of
+$2^{-16}$ and checks the inequalities in exact $128$-bit integer arithmetic, trying
+$r=2^{-22}$ first.
+\end{enumerate}
+The program is deterministic and reproduces the certificate file byte for byte in about $5$\,s.
+
+The result folder contains the following.
+\begin{itemize}[leftmargin=*]
+\item \code{data/oct\_r24\_s3\_krawczyk.cert.txt}: the certificate, consisting of the mask of
+free parameters, $X$ and the $88$ rows of $Y'$.
+\item \code{data/oct\_r24\_xstar.txt}: $x^*$ and the $24$ terms to $60$ digits.
+\item \code{verify.py}: the independent checker, steps~1--7.
+\item \code{analysis.py}: \cref{sec:structure}.
+\item \code{src/emit\_lean\_data.py}: writes the data block of the Lean module and can check it.
+\end{itemize}
+To reproduce:
+\begin{verbatim}
+cd lean && lake build OctonionMM         # kernel check, about 50 s
+cd ../results/octonion-multiplication-rank-24
+python3 verify.py                         # independent check, 2 s
+python3 src/emit_lean_data.py --check     # Lean data = certificate
+python3 analysis.py                       # Section 6 (PSLQ: minutes)
+cd src && cargo build --release --no-default-features
+./target/release/fmm oct-cert-s3 --out new.cert.txt   # same bytes
+\end{verbatim}
+The repository runs \code{lake build}, the axiom audit and \code{verify.py} on every push.
+
+\section{Open questions}
+
+\begin{question}
+Is $\R_\QQ(\TO)\le24$? Is there a rank-$24$ decomposition over a number field of small degree?
+\end{question}
+
+The solution found here lies in a family of dimension (numerically) at least $69$, and the
+parity obstruction
+of \cref{thm:two} concerns only the symmetric ansatz. A rational point on a different family
+would give $\R_{\ZZ[1/N]}(\TO)\le24$.
+
+\begin{question}
+Is $\R_\RR(\TO)\le23$? The gap to the lower bound $18$ of~\cite{Jai26} is now six.
+\end{question}
+
+A complete formal proof of \cref{thm:main} would combine \cref{thm:ineq} with a formalization of
+\cref{thm:krawczyk}. Such a formalization is available in Mathlib-based form in~\cite{Jai26},
+but connecting it to the core-Lean statement here is left for future work.
+
+\section*{Use of AI tools}
+AI systems did most of the computational work for this paper. The idea of reducing the problem
+by a symmetry of order three came from a research analysis by Gemini (Google). An agent running
+Gemini~4~Neon (Google) on a local RTX~4070~Ti extended the reduction to the group $S_3$ and the
+$88$ equations, found the solution and wrote the program that produces the certificate. A
+second Gemini~4~Neon agent, on an RTX~4090, ran the probes of larger symmetry groups,
+representation-theoretic slices and finite fields of \cref{sec:negative}. Claude Opus~5.5
+(Anthropic) checked the certificate with a separately written program and did the analysis of
+\cref{sec:structure}: PSLQ, the parity obstruction, the representation theory and the full
+Jacobian. It also wrote the Lean module \code{OctR24.lean} and the text. AI systems are not
+authors of this paper. The author takes responsibility for the content and for the attribution
+of prior work.
+
+\begin{thebibliography}{99}
+
+\bibitem{Baez02}
+J.~C.~Baez,
+\emph{The octonions},
+Bull.\ Amer.\ Math.\ Soc.\ (N.S.) \textbf{39} (2002), 145--205.
+
+\bibitem{CC12}
+A.~Cariow and G.~Cariowa,
+\emph{Algorithm for multiplying two octonions},
+Radioelectron.\ Commun.\ Syst.\ \textbf{55} (2012), 464--473.
+
+\bibitem{CC15}
+A.~Cariow and G.~Cariowa,
+\emph{An unified approach for developing rationalized algorithms for
+hypercomplex number multiplication},
+Przegl\k{a}d Elektrotechniczny \textbf{91} (2015), no.~2, 36--39.
+
+\bibitem{FBA99}
+H.~R.~P.~Ferguson, D.~H.~Bailey and S.~Arno,
+\emph{Analysis of PSLQ, an integer relation finding algorithm},
+Math.\ Comp.\ \textbf{68} (1999), 351--369.
+
+\bibitem{Jai26}
+H.~Jain,
+\emph{Bounds on the real tensor rank of octonion multiplication},
+arXiv:2608.16649 (2026); code at
+\url{https://github.com/hxrdxkxvxd/octonion-rank}.
+
+\bibitem{Kra69}
+R.~Krawczyk,
+\emph{Newton-Algorithmen zur Bestimmung von Nullstellen mit Fehlerschranken},
+Computing \textbf{4} (1969), 187--201.
+
+\bibitem{Mar26b}
+A.~Marsza\l{}ek,
+\emph{An explicit rank-25 algorithm for octonion multiplication, with a Lean certificate},
+preprint v1.5.1 (2026), doi:10.5281/zenodo.24688614.
+
+\bibitem{Moo77}
+R.~E.~Moore,
+\emph{A test for existence of solutions to nonlinear systems},
+SIAM J.\ Numer.\ Anal.\ \textbf{14} (1977), 611--615.
+
+\bibitem{Lean4}
+L.~de~Moura and S.~Ullrich,
+\emph{The Lean 4 theorem prover and programming language},
+CADE-28, LNCS 12699 (2021), 625--635.
+
+\bibitem{Rum10}
+S.~M.~Rump,
+\emph{Verification methods: rigorous results using floating-point arithmetic},
+Acta Numer.\ \textbf{19} (2010), 287--449.
+
+\end{thebibliography}
+
+\end{document}

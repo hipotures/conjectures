@@ -21,6 +21,7 @@ it is proved by the Lean kernel is stated by its category (below).
 | [Structured matrix multiplication](#structured-matrix-multiplication) | [Bilinear algorithms for structured 6×6 matrix products, with Lean certificates](results/structured-matrix-products-n6/) | preprint, v1.3.0 | A (upper bounds) | [PDF](results/structured-matrix-products-n6/paper.pdf) · [TeX](results/structured-matrix-products-n6/paper.tex) · [Lean](lean/StructuredMM) · [Rust/CUDA](results/structured-matrix-products-n6/src) · [Data](results/structured-matrix-products-n6/data) |
 | [Structured matrix multiplication](#structured-matrix-multiplication) | [Bilinear algorithms for structured matrix products of sizes 4 to 10, with Lean certificates](results/structured-matrix-products-n4-10/) | preprint, v1.6.0 | A (Table 1) | [PDF](results/structured-matrix-products-n4-10/paper.pdf) · [TeX](results/structured-matrix-products-n4-10/paper.tex) · [Lean](lean/StructuredMM) · [Rust/CUDA](results/structured-matrix-products-n4-10/src) · [Data](results/structured-matrix-products-n4-10/data) |
 | [Octonion multiplication](#octonion-multiplication) | [An explicit rank-25 algorithm for octonion multiplication, with a Lean certificate](results/octonion-multiplication-rank-25/) | preprint, v1.5.1 | A | [PDF](results/octonion-multiplication-rank-25/paper.pdf) · [TeX](results/octonion-multiplication-rank-25/paper.tex) · [Lean](lean/OctonionMM) · [Rust/CUDA](results/octonion-multiplication-rank-25/src) · [Data](results/octonion-multiplication-rank-25/data) |
+| [Octonion multiplication](#octonion-multiplication) | [Octonion multiplication has real tensor rank at most 24](results/octonion-multiplication-rank-24/) | draft, not released | B | [PDF](results/octonion-multiplication-rank-24/paper.pdf) · [TeX](results/octonion-multiplication-rank-24/paper.tex) · [Lean](lean/OctonionMM/OctR24.lean) · [Rust](results/octonion-multiplication-rank-24/src) · [Python](results/octonion-multiplication-rank-24/verify.py) · [Data](results/octonion-multiplication-rank-24/data) |
 
 **Figures.** Interactive figures for these results are at
 [hipotures.github.io/machina-visualis](https://hipotures.github.io/machina-visualis/)
@@ -217,6 +218,40 @@ the octonion product defined by Cayley–Dickson doubling.
 </td>
 </tr>
 <tr>
+<td width="42%" valign="top"><a href="results/octonion-multiplication-rank-24/paper.pdf"><img src="assets/octonion-multiplication-rank-24/page1.png" alt="First page of the paper"></a></td>
+<td valign="top">
+
+### [Octonion multiplication has real tensor rank at most 24](results/octonion-multiplication-rank-24/paper.pdf)
+
+Octonion multiplication · category B · 8 pages · draft, not released
+
+The product of two octonions needs at most **24** real multiplications, one
+fewer than the bound 25 of Jain (2026). The decomposition is invariant under a
+group S₃ of automorphisms. It consists of three pairs of terms in a quaternion
+subalgebra and three orbits of six terms. By symmetry, the 512 equations for
+the decomposition reduce to 88 equations in 88 unknowns. A Krawczyk
+certificate proves that these equations have a real solution. The certificate
+consists of a dyadic centre, a dyadic approximate inverse of the Jacobian and
+a box of radius 2⁻²². The coefficients are real algebraic numbers with no small
+minimal polynomials. The ansatz needs 1/2: over ℤ or F₂ it has no solution.
+
+In core Lean without Mathlib, the kernel proves the reduction over every
+commutative ring and evaluates the certificate inequalities exactly, in about
+50 s. Krawczyk's theorem is proved in the paper. A separately written exact
+checker repeats every step and checks that the Lean module holds this
+certificate.
+
+[PDF](results/octonion-multiplication-rank-24/paper.pdf) ·
+[TeX](results/octonion-multiplication-rank-24/paper.tex) ·
+[how it is checked](results/octonion-multiplication-rank-24/README.md) ·
+[Lean](lean/OctonionMM/OctR24.lean) ·
+[Python](results/octonion-multiplication-rank-24/verify.py) ·
+[Rust](results/octonion-multiplication-rank-24/src) ·
+[data](results/octonion-multiplication-rank-24/data)
+
+</td>
+</tr>
+<tr>
 <td width="42%" valign="top"><a href="results/structured-matrix-products-n4-10/paper.pdf"><img src="assets/structured-matrix-products-n4-10/page1.png" alt="First page of the paper"></a></td>
 <td valign="top">
 
@@ -328,14 +363,15 @@ Lower bounds (border rank, Koszul–Young flattenings, not formalized): st6, wt6
 
 > **Problem.** What is the tensor rank (the least number of multiplications of
 > a bilinear algorithm) of octonion multiplication? Over ℝ it lies between 18
-> and 25 (Jain, arXiv:2608.16649, 2026); the rank-25 decomposition there is
-> known to exist but is not explicit.
+> and 24. The lower bound and the earlier upper bound 25 are due to Jain
+> (arXiv:2608.16649, 2026); the upper bound 24 is below (draft).
 
 | Bound | Previous | Lean theorem | Notes |
 |---|---|---|---|
 | R(T_O)&nbsp;≤&nbsp;**25** over ℤ[1/2] | 25 over ℝ, not explicit (Jain); 30 explicit (Cariow–Cariowa) | `oct_rank_le_25` | coefficients 0, ±½, ±1, ±2 |
 | R(T_O)&nbsp;≤&nbsp;**30** over ℤ | 30 (Cariow–Cariowa) | `oct_rank_le_30` | coefficients 0, ±1; every commutative ring |
 | R(T_O)&nbsp;≤&nbsp;**21** over F₃ | — | `oct_rank_le_21_mod3` | split octonions; does not lift to ℤ₃ |
+| R(T_O)&nbsp;≤&nbsp;**24** over ℝ (draft) | 25 over ℝ (Jain) | `oct_r24_certificate` (category B) | S₃-symmetric; real algebraic coefficients; Krawczyk certificate, theorem proved in the paper; the ansatz needs 1/2 (`oct_r24_two_unit`) |
 
 Lower bounds: 18 over ℝ (Jain, formalized in Lean with Mathlib); over ℂ,
 Koszul–Young flattenings give only border rank ≥ 14 (not formalized).
@@ -347,13 +383,13 @@ Every push runs [`verify.yml`](.github/workflows/verify.yml):
 
 1. **Kernel build.** `lake build` checks every proof (Lean 4.36.0, no Mathlib,
    about a minute for `ErdosGyarfas`, about five more for `StructuredMM`,
-   seconds for `OctonionMM`).
+   about one more for `OctonionMM`).
 2. **Axiom audit.** [`scripts/check_axioms.py`](scripts/check_axioms.py) runs
    `#print axioms` over [`lean/Audit.lean`](lean/Audit.lean) and accepts only
    `propext`, `Classical.choice`, `Quot.sound`.
 3. **Forbidden constructs.** [`scripts/check_forbidden.py`](scripts/check_forbidden.py)
    rejects `sorry`, `native_decide`, `implemented_by`, `extern` and `axiom` in
-   code.
+   the code of all three libraries.
 4. **Independent checks.** For category A, each result's `verify.py` rebuilds
    the constructions from data extracted from the Lean sources and checks them
    with separately written code. For category B, CI runs the independent
@@ -362,7 +398,9 @@ Every push runs [`verify.yml`](.github/workflows/verify.yml):
    CI runs the checker's negative controls and a small search; the census
    computation is reproduced with `run_census.py`. For the Tutte–Coxeter lifts,
    CI runs the encoding tests and the smallest SAT case with its DRAT check;
-   `prove.py` reproduces all cases.
+   `prove.py` reproduces all cases. For the octonion rank-24 certificate, CI
+   runs the independent exact checker `verify.py`. That run also confirms that
+   the Lean module holds this certificate.
 
 To reproduce locally:
 

@@ -45,7 +45,9 @@ def segments(src: str):
 FORBIDDEN = re.compile(r"\b(sorry|admit|native_decide|implemented_by|extern|unsafe)\b|^\s*(private\s+)?axiom\b", re.M)
 
 root = Path(__file__).resolve().parent.parent / "lean"
-files = sorted(root.glob("ErdosGyarfas/**/*.lean")) + [root / "ErdosGyarfas.lean"]
+files = [root / "Audit.lean"]
+for lib in ("ErdosGyarfas", "StructuredMM", "OctonionMM"):
+    files += sorted(root.glob(f"{lib}/**/*.lean")) + [root / f"{lib}.lean"]
 hits = []
 for f in files:
     code = "".join(t for k, t in segments(f.read_text(encoding="utf-8")) if k == "code")

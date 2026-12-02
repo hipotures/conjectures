@@ -71,3 +71,7 @@ import OctonionMM
 #print axioms OctonionMM.oct_rank_le_25
 #print axioms OctonionMM.oct_rank_le_30
 #print axioms OctonionMM.oct_rank_le_21_mod3
+#print axioms OctonionMM.oct_r24_certificate
+#print axioms OctonionMM.oct_r24_two_unit
+#print axioms OctonionMM.R24.norm_omul
+#print axioms OctonionMM.R24.S3_aut
