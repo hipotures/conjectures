@@ -1,6 +1,6 @@
 # Bilinear algorithms for structured matrix products of sizes 4 to 10, with Lean certificates
 
-Release v1.8.0 (replaces v1.6.0, [doi:10.5281/zenodo.24688884](https://doi.org/10.5281/zenodo.24688884)).
+Release v1.8.0, [doi:10.5281/zenodo.24760753](https://doi.org/10.5281/zenodo.24760753) (replaces v1.6.0, [doi:10.5281/zenodo.24688884](https://doi.org/10.5281/zenodo.24688884)).
 Paper: [`paper.pdf`](paper.pdf) ([TeX](paper.tex)). The data are release v1.0.0 of the
 scheme catalog `structured-mm-catalog`.
 
