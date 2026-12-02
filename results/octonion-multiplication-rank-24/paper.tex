@@ -85,7 +85,8 @@ bilinear map $\varphi$, such a decomposition is a bilinear algorithm with $r$ no
 multiplications, $\varphi(x,y)=\sum_\rho(u_\rho\cdot x)(v_\rho\cdot y)\,w_\rho$.
 
 For the octonions $\OO$, the coordinatewise product uses $64$ real multiplications, and the
-explicit algorithms of Cariow and Cariowa use $32$~\cite{CC12} and $30$~\cite{CC15}. Jain
+explicit algorithms of Cariow and Cariowa use $32$~\cite{CC12} and $30$~\cite{CC15}; a recent
+preprint of Pullagurla gives $29$ over $\ZZ$~\cite{Pul26}. Jain
 proved \mbox{$18\le\R_\RR(\TO)\le25$}~\cite{Jai26}. His lower bound is formalized in Lean
 with Mathlib. His upper bound comes from a numerical decomposition and a Krawczyk
 certificate~\cite{Kra69}: the existence theorem behind the certificate is proved in Lean, and
@@ -95,9 +96,14 @@ $\ZZ[1/2]$, was given in~\cite{Mar26b}.
 
 \begin{theorem}\label{thm:main}
 $\R_\RR(\TO)\le24$. More precisely, there is a real number field $L\subset\RR$ with
-$\R_L(\TO)\le24$, and hence $\R_F(\TO)\le24$ for every real closed field $F$ and for
-$F=\CC$.
+$\R_L(\TO)\le24$, and hence $\R_F(\TO)\le24$ for every real closed field $F$.
 \end{theorem}
+
+The theorem is about real fields, over which $\OO$ is a division algebra. Over a field $K$ in
+which the norm form of $\OO$ is isotropic, such as $\CC$ or $\QQ(i)$, the octonions are split,
+$\OO\otimes K\cong\OO_s\otimes K$. Pullagurla~\cite{Pul26} announces a decomposition of the split
+octonions with $21$ terms over $\ZZ[1/2]$, which gives $\R_\CC(\TO)\le21$ and
+$\R_{\QQ(i)}(\TO)\le21$.
 
 The decomposition has an exact symmetry group $S_3\subset G_2=\operatorname{Aut}(\OO)$
 (\cref{sec:ansatz}), and its existence is proved by an interval Newton argument around a
@@ -523,7 +529,8 @@ The repository runs \code{lake build}, the axiom audit and \code{verify.py} on e
 \section{Open questions}
 
 \begin{question}
-Is $\R_\QQ(\TO)\le24$? Is there a rank-$24$ decomposition over a number field of small degree?
+Is $\R_\QQ(\TO)\le24$? Is there a rank-$24$ decomposition over a real number field of small
+degree?
 \end{question}
 
 The solution found here lies, numerically, on a family of dimension $82$ with six essential
@@ -547,12 +554,13 @@ $88$ equations, found the solution and wrote the program that produces the certi
 second Gemini~4~Neon agent, on an RTX~4090, ran the probes of larger symmetry groups,
 representation-theoretic slices and finite fields of \cref{sec:negative}. A Deep Research
 analysis by Gemini~4~Neon proposed explaining the kernel of the Jacobian by the triality algebra,
-and the trilinear signatures of \cref{sec:geometry}. Claude Opus~5.5 (Anthropic) checked the
-certificate with a separately written program and did the analysis of \cref{sec:structure}:
-PSLQ, the parity obstruction, the representation theory and the full Jacobian. Claude also
-checked the triality proposal independently, and in doing so found the sign type of the sixth
-modulus and the $P_3$-invariant family. It also wrote the Lean module \code{OctR24.lean} and the
-text. AI systems are not
+with the dimension counts for the $S_3$- and $P_3$-invariant families, and the trilinear
+signatures of \cref{sec:geometry}. Claude Opus~5.5 (Anthropic) checked the certificate with a
+separately written program and did the analysis of \cref{sec:structure}: PSLQ, the parity
+obstruction, the representation theory and the full Jacobian. Claude also checked the triality
+proposal independently, and added the decomposition of the kernel into isotypic parts and the
+argument that the local dimension is exactly $82$. It also wrote the Lean module
+\code{OctR24.lean} and the text. AI systems are not
 authors of this paper. The author takes responsibility for the content and for the attribution
 of prior work.
 
@@ -604,6 +612,12 @@ SIAM J.\ Numer.\ Anal.\ \textbf{14} (1977), 611--615.
 L.~de~Moura and S.~Ullrich,
 \emph{The Lean 4 theorem prover and programming language},
 CADE-28, LNCS 12699 (2021), 625--635.
+
+\bibitem{Pul26}
+A.~R.~Pullagurla,
+\emph{Tensor rank of the seven-dimensional cross product and of the split octonions},
+preprint (25 November 2026),
+\url{https://decomposition.ai/assets/papers/g2-cross-product-octonions-paper.pdf}.
 
 \bibitem{Rum10}
 S.~M.~Rump,

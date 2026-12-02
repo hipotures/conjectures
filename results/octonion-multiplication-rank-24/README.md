@@ -12,8 +12,9 @@ Paper: [`paper.pdf`](paper.pdf) ([TeX](paper.tex)). Draft, not yet released.
 
 > **Theorem.** For the tensor T_O of octonion multiplication (e_i e_j = ±e_k, Cayley–Dickson
 > doubling), R_ℝ(T_O) ≤ 24. The decomposition is defined over a real number field, so the
-> bound also holds over every real closed field and over ℂ. Previously 18 ≤ R_ℝ(T_O) ≤ 25
-> (Jain, arXiv:2608.16649, 2026).
+> bound also holds over every real closed field. Previously 18 ≤ R_ℝ(T_O) ≤ 25
+> (Jain, arXiv:2608.16649, 2026). Over ℂ or ℚ(i) the octonions split, and a preprint of
+> Pullagurla (2026) announces a decomposition with 21 terms there.
 
 The decomposition is invariant under a group S₃ = ⟨P₃, P₂⟩ of signed-permutation automorphisms.
 It has two kinds of terms:
