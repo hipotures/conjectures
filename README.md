@@ -223,7 +223,7 @@ the octonion product defined by Cayley–Dickson doubling.
 
 ### [Octonion multiplication has real tensor rank at most 24](results/octonion-multiplication-rank-24/paper.pdf)
 
-Octonion multiplication · category B · 9 pages · draft, not released
+Octonion multiplication · category B · 10 pages · draft, not released
 
 The product of two octonions needs at most **24** real multiplications, one
 fewer than the bound 25 of Jain (2026). The decomposition is invariant under a
@@ -236,8 +236,8 @@ a box of radius 2⁻²². The coefficients are real algebraic numbers with no sm
 minimal polynomials. The ansatz needs 1/2: over ℤ or F₂ it has no solution.
 
 In core Lean without Mathlib, the kernel proves the reduction over every
-commutative ring and evaluates the certificate inequalities exactly, in about
-50 s. Krawczyk's theorem is proved in the paper. A separately written exact
+commutative ring and evaluates the certificate inequalities exactly, in
+48 s. Krawczyk's theorem is proved in the paper. A separately written exact
 checker repeats every step and checks that the Lean module holds this
 certificate.
 

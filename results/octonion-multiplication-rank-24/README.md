@@ -66,7 +66,7 @@ The headline Lean statements are:
 - `OctonionMM.oct_r24_two_unit`.
 
 Both depend only on `propext`, `Classical.choice` and `Quot.sound`. They are proved in core
-Lean 4.36.0, without Mathlib and without `native_decide`. The module builds in about 50 s and
+Lean 4.36.0, without Mathlib and without `native_decide`. The module builds in 48 s and
 needs 2.7 GB of memory.
 
 `verify.py` uses only the Python standard library. It was written independently of the program
@@ -93,7 +93,7 @@ The order of the S₃ elements is 1, P₃, P₃², P₂, P₂P₃, P₂P₃², a
 ## Reproduce
 
 ```bash
-cd lean && lake build OctonionMM               # kernel check, about 50 s
+cd lean && lake build OctonionMM               # kernel check, 48 s
 cd ../results/octonion-multiplication-rank-24
 python3 verify.py                               # VERIFIED ... [7] ... agree, 2 s
 python3 src/emit_lean_data.py --check           # OK

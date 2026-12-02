@@ -120,8 +120,9 @@ polynomials, and \cref{sec:structure} gives lower bounds on their size. The rank
 of~\cite{Mar26b} has the denominator $2$, and the ansatz used here cannot avoid it.
 
 \begin{theorem}\label{thm:two}
-If the $88$ equations of the ansatz of \cref{sec:ansatz} have a solution over a commutative
-ring $A$, then $2$ is a unit in $A$. In particular they have no solution over $\ZZ$ or over
+If the $88$ equations $F_i(z)=0$ of the ansatz of \cref{sec:ansatz}, in all $108$ parameters
+and before any of them is fixed, have a solution $z\in A^{108}$ over a commutative ring $A$, then
+$2$ is a unit in $A$. In particular they have no solution over $\ZZ$ or over
 $\FF_2$.
 \end{theorem}
 
@@ -140,7 +141,8 @@ The independent checker verifies the following as polynomial identities: the uni
 $e_ie_j=\pm e_{i\oplus j}$; alternativity $x(xy)=(xx)y$ and $(yx)x=y(xx)$; and the Hurwitz
 identity $N(xy)=N(x)N(y)$ for $N(x)=\sum_ix_i^2$. Lean proves the Hurwitz identity for all
 integer octonions (\lean{norm\_omul}). The checker also finds an explicit isomorphism to the
-Fano-plane convention $f_if_{i+1}=f_{i+3}$ (indices modulo $7$) of Baez~\cite{Baez02}: the map
+Fano-plane convention of Baez~\cite{Baez02}, with $f_0=1$ and $f_if_{i+1}=f_{i+3}$ for
+$i\in\{1,\dots,7\}$, indices taken in $\{1,\dots,7\}$ modulo $7$: the map
 $e_i\mapsto s_if_{\pi(i)}$ with $\pi=(0,1,2,4,3,7,5,6)$ and $s=(1,1,1,1,1,1,1,-1)$.
 
 A signed permutation $g\colon e_i\mapsto s_ie_{\pi(i)}$ is an automorphism of $\OO$ if and only
@@ -188,8 +190,8 @@ $u_k,v_k,w_k\in\OO$. The $24$ terms are
 for $k=0,1,2$, where $g$ acts diagonally. Since $P_3$ fixes $t_k$ and $P_3P_2=P_2P_3^2$, the
 pair $\{t_k,P_2t_k\}$ is $S_3$-stable. So the sum $D(z)$ of the $24$ terms is an $S_3$-invariant
 tensor, and so is $\TO$. The equation $D(z)=\TO$ is the system of $512$ Brent equations
-$B_{abc}(z)=0$, one for each index triple. Each $B_{abc}$ is a polynomial with integer
-coefficients whose monomials are squarefree and of degree $3$.
+$B_{abc}(z)=D(z)_{abc}-(\TO)_{abc}=0$, one for each index triple. Each $D(z)_{abc}$ is a
+homogeneous cubic polynomial with integer coefficients whose monomials are squarefree.
 
 The group $S_3$ permutes the $512$ index triples up to sign, with $120$ orbits. On $32$ orbits,
 all of size $3$, some element of the stabilizer acts by $-1$. On these $96$ triples every
@@ -253,24 +255,34 @@ invertible and $F(x^*)=0$. Any zero of $F$ in $B$ is a fixed point of $N$. Final
 $\norm{I-YJ(x^*)}\le K<1$, so $J(x^*)$ is invertible.
 \end{proof}
 
-The bound $\omega$ is easy to obtain here because every monomial is squarefree. Write
-$r_j=r$ if parameter $j$ is free and $r_j=0$ if it is fixed.
+The bound $\omega$ is easy to obtain here because the monomials of $D$ are squarefree. In the
+lemma we identify a point of $\RR^{88}$ with the point of $\RR^{108}$ that has the fixed values
+in the other $20$ coordinates, and we write $\xi=x_0$ for the centre of $B$. Let $r_j=r$ if
+parameter $j$ is free and $r_j=0$ if it is fixed.
 
 \begin{lemma}\label{lem:omega}
-For a monomial $c\,z_iz_jz_k$ and $z$ with $|z_l-x_l|\le r_l$ for all $l$,
+For $z\in B$, all indices $j,k$ and every $c$,
 \[
-  |c\,z_jz_k-c\,x_jx_k|\le|c|\bigl((|x_j|+r_j)(|x_k|+r_k)-|x_j||x_k|\bigr).
+  |c\,z_jz_k-c\,\xi_j\xi_k|\le|c|\bigl((|\xi_j|+r_j)(|\xi_k|+r_k)-|\xi_j||\xi_k|\bigr).
 \]
-Let $M_m$ be the sum of these bounds over all occurrences of free parameters in the monomials of
-$F_m$, with one summand for each term of the ansatz. Then
-$\sup_{z\in B}\norm{Y(J(z)-J(x_0))}\le\max_i\sum_m|Y_{im}|M_m$.
+Let $M_m$ be the sum of these bounds over the monomials $c\,z_iz_jz_k$ of $F_m$, with one
+monomial for each term of the ansatz (before like monomials are merged), and, within each
+monomial, over each free parameter $z_i$ of it, with $z_j,z_k$ the other two factors. Then
+\[
+  \sup_{z\in B}\norm{Y(J(z)-J(x_0))}\le\max_i\sum_m|Y_{im}|M_m.
+\]
 \end{lemma}
 
 \begin{proof}
-$z_jz_k-x_jx_k=(z_j-x_j)z_k+x_j(z_k-x_k)$, whose absolute value is at most
-$r_j(|x_k|+r_k)+|x_j|r_k$. The entry $\partial F_m/\partial x_v$ is the sum, over the
-occurrences of $v$ in the monomials of $F_m$, of the product of the other two factors, so
-$\sum_v|J(z)_{mv}-J(x_0)_{mv}|\le M_m$.
+$z_jz_k-\xi_j\xi_k=(z_j-\xi_j)z_k+\xi_j(z_k-\xi_k)$, whose absolute value is at most
+$r_j(|\xi_k|+r_k)+|\xi_j|r_k$, which is the bound divided by $|c|$. The entry
+$\partial F_m/\partial x_v$ is the sum of $c\,z_jz_k$ over those monomials $c\,z_vz_jz_k$ of
+$F_m$ that contain the free parameter $v$. So by the triangle inequality
+$\sum_v|J(z)_{mv}-J(x_0)_{mv}|\le M_m$, and hence
+\[
+  \norm{Y(J(z)-J(x_0))}=\max_i\sum_v\Bigl|\sum_mY_{im}\bigl(J(z)-J(x_0)\bigr)_{mv}\Bigr|
+  \le\max_i\sum_m|Y_{im}|M_m.\qedhere
+\]
 \end{proof}
 
 \begin{theorem}[Lean: \lean{contraction}, \lean{self\_map}]\label{thm:ineq}
@@ -313,9 +325,12 @@ It uses only the Lean~4 core library (version 4.36.0~\cite{Lean4}), without Math
 evaluation in the kernel. The headline statements are \lean{oct\_r24\_certificate}, which is
 \cref{thm:reduction} together with \cref{thm:ineq}, and \lean{oct\_r24\_two\_unit}, which is
 \cref{thm:two}. Both depend only on the axioms \code{propext}, \code{Classical.choice} and
-\code{Quot.sound}.
+\code{Quot.sound}. \Cref{tab:checks} lists each claim and what checks it.
 
 \begin{table}[ht]
+\caption{What is checked, and by what. ``Checker'' is \code{verify.py}, written independently
+of the program that found the certificate; it uses the Python standard library only.}
+\label{tab:checks}
 \small
 \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.36\linewidth}>{\raggedright\arraybackslash}X@{}}
 \toprule
@@ -323,22 +338,27 @@ Claim & Checked by \\
 \midrule
 $\TO$ is octonion multiplication & Lean \code{Basic.lean} (Cayley--Dickson doubling,
 \lean{norm\_omul}); checker: Lean transcription, alternativity, Hurwitz, Baez isomorphism\\
+\addlinespace[3pt]
 $P_3,P_2$ generate $S_3\subset G_2$ & Lean \lean{S3\_relations}, \lean{S3\_aut}; checker\\
+\addlinespace[3pt]
 $512\to88$ reduction, every commutative ring (\cref{thm:reduction}) & Lean kernel; checker by
 expansion in $\ZZ[z_0,\dots,z_{107}]$\\
+\addlinespace[3pt]
 Krawczyk inequalities (\cref{thm:ineq}) & Lean kernel, exact integers; checker, exact
 rationals\\
-The Lean data is this certificate & checker reads the Lean module and compares every table,
-and recomputes the three integers of \cref{thm:ineq}\\
+\addlinespace[3pt]
+The Lean data is this certificate & checker reads the Lean module, compares every table and
+recomputes the three integers of \cref{thm:ineq}; \code{src/emit\_lean\_data.py --check}
+regenerates the data block from the certificate and compares it\\
+\addlinespace[3pt]
 Krawczyk's theorem (\cref{thm:krawczyk}) & proof in \cref{sec:cert}; not formalized\\
+\addlinespace[3pt]
 $2$ must be a unit (\cref{thm:two}) & Lean \lean{oct\_r24\_two\_unit}\\
+\addlinespace[3pt]
 Structure of the solution (\cref{sec:structure}) & \code{analysis.py}; numerical
 or exact as stated; not formalized\\
 \bottomrule
 \end{tabularx}
-\caption{What is checked, and by what. ``Checker'' is \code{verify.py}, written independently
-of the program that found the certificate; it uses the Python standard library only.}
-\label{tab:checks}
 \end{table}
 
 \Cref{thm:ineq} is an evaluation that a naive kernel computation makes slow. The product
@@ -349,9 +369,11 @@ the statement and must be read with it.
 \item The rows of $Y'$ and the parameter tables are packed into large natural numbers and
 unpacked by division with remainder. This is fast in the kernel because arithmetic on natural
 number literals is done by GMP.
-\item Row $m$ of $2^{52}J(x_0)$ is stored as one integer $\sum_jJ_{mj}B^j$ with $B=2^{92}$.
-Row $i$ of $2^{68}YJ(x_0)$ is then the single integer $\sum_mY'_{im}(\text{row }m)=\sum_jE_{ij}B^j$.
-\item A separate theorem (\lean{packing\_ok}) proves $|E_{ij}|\le\sum_m|Y'_{im}|\sum_l|J_{ml}|<2^{91}$.
+\item Let $J'=2^{52}J(x_0)$, an integer matrix like $Y'=2^{16}Y$. Row $m$ of $J'$ is stored as
+one integer $\sum_jJ'_{mj}B^j$ with $B=2^{92}$. Row $i$ of $Y'J'=2^{68}YJ(x_0)$ is then the
+single integer $\sum_mY'_{im}(\text{row }m)=\sum_jE_{ij}B^j$.
+\item A separate theorem (\lean{packing\_ok}) proves
+$|E_{ij}|\le\sum_m|Y'_{im}|\sum_l|J'_{ml}|<2^{91}$.
 So after adding $\sum_j2^{91}B^j$ every base-$B$ digit is $E_{ij}+2^{91}\in[0,B)$, and
 $E_{ij}$ is read off by one division and one remainder.
 \end{enumerate}
@@ -413,23 +435,37 @@ smooth of dimension $20$ near $z^*$, because its Jacobian has rank $88$ (by \cre
 the $88\times88$ block of the free parameters is invertible at $x^*$). Its tangent space splits as
 $20=12+3+5$: $12$ rescalings that respect the symmetry, $3$ directions from the centralizer of
 $S_3$, and $5$ moduli. As a representation of $S_3$, the kernel is
-$20\cdot\mathbf1^+\oplus20\cdot\mathbf1^-\oplus21\cdot\mathbf2$. The trivial part is the tangent
+$20\cdot\mathbf1_+\oplus20\cdot\mathbf1_-\oplus21\cdot\mathbf2$. The trivial part is the tangent
 space of the $S_3$ family, and the $\mathbf2$-isotypic part consists of symmetry directions. The
 sign part consists of $19$ symmetry directions and the sixth modulus, which is fixed by $P_3$ and
 reversed by $P_2$.
 
 \emph{The sixth modulus is a deformation.} Consider the $216$-dimensional space of
-$P_3$-invariant term vectors: six terms in $\Fix(P_3)$ and six orbits of three. On it the
-Jacobian has rank $176$, the dimension of the space of $P_3$-invariant tensors; the pivots are
+$P_3$-invariant term vectors: six terms in $\Fix(P_3)$ and six orbits of three. The Jacobian of
+$\Phi$ restricted to this space, a $512\times216$ matrix with values in the $176$-dimensional
+space of $P_3$-invariant tensors, has rank $176$; elimination gives the pivots
 $9.6\cdot10^{-3}$ and then $2.6\cdot10^{-15}$. By the implicit function theorem, the
-$P_3$-invariant decompositions near $x^*$ form a manifold of dimension $40=24+10+6$
-(rescalings, the centralizer of $P_3$, moduli). It contains the $S_3$ family, and the sixth
-modulus is tangent to it. Its tangent space and the symmetry directions together span the
-kernel. Hence the real rank-$24$ decompositions near $x^*$ form a set of dimension exactly $82$,
-which contains a manifold of dimension $82$ through $x^*$. Up to rescaling and triality they
-depend on $6$ parameters, and the $S_3$-invariant ones form a $5$-parameter subfamily. Every
-rank used in this argument enters as a lower bound, which is an open condition at $x^*$. So the
-argument could be made rigorous with interval arithmetic, but we have not done so.
+$P_3$-invariant decompositions near $x^*$ form a manifold $M_{P_3}$ of dimension
+$40=24+10+6$ (rescalings, the centralizer of $P_3$, moduli). It contains the $S_3$ family, and
+the sixth modulus is tangent to it.
+
+\emph{The local structure.} Let $G$ be the $76$-dimensional group generated by the rescalings of
+the terms and the orthogonal autotopies; its Lie algebra $\mathfrak g$ acts injectively on the
+tangent space at $x^*$. The tangent space of $M_{P_3}$ meets the span of the symmetry directions
+in the $34$ directions of the $P_3$-invariant rescalings and the centralizer of $P_3$. Let
+$\mathfrak c\subset\mathfrak g$ be a complement, of dimension $42$, of the corresponding
+subalgebra. The map $(\xi,y)\mapsto\exp(\xi)\,y$ from a neighbourhood of $(0,x^*)$ in
+$\mathfrak c\times M_{P_3}$ to $\Phi^{-1}(\TO)$ has injective differential at $(0,x^*)$: its
+image is the span of the symmetry directions and the tangent space of $M_{P_3}$, which is the
+whole kernel, and $42+40=82$. So its image near $x^*$ is a manifold $M_{82}$ of dimension $82$.
+On the other hand, $494$ of the Brent equations have linearly independent differentials at
+$x^*$, so near $x^*$ their common zero set is a manifold $W$ of dimension $576-494=82$, and
+$M_{82}\subseteq\Phi^{-1}(\TO)\subseteq W$. Two manifolds of the same dimension, one inside the
+other, coincide near a common point. Hence near $x^*$ the real rank-$24$ decompositions form a
+smooth manifold of dimension $82$. Up to rescaling and triality they depend on $6$ parameters,
+and the $S_3$-invariant ones form a $5$-parameter subfamily. Every rank in this argument enters
+as a lower bound, which is an open condition at $x^*$. So the argument could be made rigorous
+with interval arithmetic, but we have not done so.
 
 \emph{Trilinear signatures.} For a term $u\otimes v\otimes w$ let
 $s=\langle uv,w\rangle=\sum_{ijk}(\TO)_{ijk}u_iv_jw_k$. The value $s$ does not change under
@@ -505,18 +541,25 @@ $r=2^{-22}$ first.
 \end{enumerate}
 The program is deterministic and reproduces the certificate file byte for byte in about $5$\,s.
 
-The result folder contains the following.
+All files are in the repository \url{https://github.com/hipotures/conjectures}. The Lean module
+is \code{lean/OctonionMM/OctR24.lean}; everything else is in the result folder
+\begin{center}
+\code{results/octonion-multiplication-rank-24},
+\end{center}
+which contains the following.
 \begin{itemize}[leftmargin=*]
 \item \code{data/oct\_r24\_s3\_krawczyk.cert.txt}: the certificate, consisting of the mask of
 free parameters, $X$ and the $88$ rows of $Y'$.
 \item \code{data/oct\_r24\_xstar.txt}: $x^*$ and the $24$ terms to $60$ digits.
-\item \code{verify.py}: the independent checker, steps~1--7.
+\item \code{verify.py}: the independent checker of \cref{tab:checks}. It also reads the Lean
+module and checks that its data is this certificate.
 \item \code{analysis.py}: \cref{sec:structure}.
-\item \code{src/emit\_lean\_data.py}: writes the data block of the Lean module and can check it.
+\item \code{src/emit\_lean\_data.py}: writes the data block of the Lean module; with
+\code{--check} it confirms that the block in the module is generated from the certificate.
 \end{itemize}
 To reproduce:
 \begin{verbatim}
-cd lean && lake build OctonionMM         # kernel check, about 50 s
+cd lean && lake build OctonionMM         # kernel check, 48 s
 cd ../results/octonion-multiplication-rank-24
 python3 verify.py                         # independent check, 2 s
 python3 src/emit_lean_data.py --check     # Lean data = certificate
