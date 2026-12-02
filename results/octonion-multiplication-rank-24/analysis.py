@@ -9,8 +9,10 @@ Standard library only.  Sections (run all by default, or name some):
   reps      characters of S3 on O, orbit structure of the 512 index triples,
             the 88 equations by H/H-perp block, centralizer of S3 in G2
   blocks    the decomposition at x* restricted to the blocks of O = H + H-perp
+  triality  the stabilizer of T_O in gl(8)^3 (triality algebra) and centralizers, exactly
   jacobian  numerical rank of the full 512 x 576 Jacobian at x*
-  tangent   the kernel of that Jacobian against rescalings, G2 and the S3 family
+  tangent   the kernel of that Jacobian against rescalings, the triality algebra, the S3
+            family and the P3-invariant family; the trilinear signatures of the terms
 """
 import os
 import sys
@@ -519,108 +521,175 @@ def jacobian_rows(S, xs):
     return M
 
 
-def float_rank(vectors, tol=1e-8):
-    """Numerical rank of float vectors: elimination with complete pivoting, stopped when the
-    largest remaining entry is below tol times the largest entry."""
-    M = [list(v) for v in vectors]
-    scale = max(abs(x) for r in M for x in r)
-    rank = 0
-    while M:
-        best, bi, bj = 0.0, None, None
-        for i, r in enumerate(M):
-            j = max(range(len(r)), key=lambda j: abs(r[j]))
-            if abs(r[j]) > best:
-                best, bi, bj = abs(r[j]), i, j
+def rref(rows, tol=1e-9):
+    """Reduced row echelon form of a float matrix with complete pivoting (columns are swapped
+    physically).  Returns (rank, pivot magnitudes, kernel basis in the original column order);
+    elimination stops when the largest remaining entry is below tol times the largest entry."""
+    M = [list(r) for r in rows]
+    m, n = len(M), len(M[0])
+    perm = list(range(n))
+    scale = max(max(map(abs, r)) for r in M)
+    piv, rank = [], 0
+    for k in range(min(m, n)):
+        best, bi = 0.0, -1
+        for i in range(k, m):
+            mx = max(map(abs, M[i][k:]))
+            if mx > best:
+                best, bi = mx, i
+        piv.append(best)
         if best <= tol * scale:
             break
-        pr = M.pop(bi)
-        p = pr[bj]
-        M = [[x - (r[bj] / p) * y for x, y in zip(r, pr)] if r[bj] else r for r in M]
+        M[k], M[bi] = M[bi], M[k]
+        row = M[k]
+        bj = k + [abs(x) for x in row[k:]].index(best)
+        if bj != k:
+            for r in M:
+                r[k], r[bj] = r[bj], r[k]
+            perm[k], perm[bj] = perm[bj], perm[k]
+        p = row[k]
+        pk = [x / p for x in row[k:]]
+        M[k] = row[:k] + pk
+        for i in range(m):
+            if i != k:
+                f = M[i][k]
+                if f:
+                    Mi = M[i]
+                    M[i] = Mi[:k] + [x - f * y for x, y in zip(Mi[k:], pk)]
         rank += 1
-    return rank
-
-
-def float_nullspace(A, tol=1e-9):
-    """Basis of the numerical kernel of the float matrix A (reduced row echelon form with
-    complete pivoting)."""
-    M = [list(r) for r in A]
-    n = len(M[0])
-    scale = max(abs(x) for r in M for x in r)
-    piv, pset, row = [], set(), 0
-    while row < len(M):
-        best, bi, bj = 0.0, None, None
-        for i in range(row, len(M)):
-            for j in range(n):
-                if j not in pset and abs(M[i][j]) > best:
-                    best, bi, bj = abs(M[i][j]), i, j
-        if best <= tol * scale:
-            break
-        M[row], M[bi] = M[bi], M[row]
-        p = M[row][bj]
-        M[row] = [x / p for x in M[row]]
-        for k in range(len(M)):
-            if k != row and M[k][bj]:
-                f = M[k][bj]
-                M[k] = [x - f * y for x, y in zip(M[k], M[row])]
-        piv.append(bj)
-        pset.add(bj)
-        row += 1
-    basis = []
-    for fj in (j for j in range(n) if j not in pset):
+    ker = []
+    for j in range(rank, n):
         v = [0.0] * n
-        v[fj] = 1.0
-        for r, pc in enumerate(piv):
-            v[pc] = -M[r][fj]
-        basis.append(v)
-    return basis
+        v[perm[j]] = 1.0
+        for r in range(rank):
+            v[perm[r]] = -M[r][j]
+        ker.append(v)
+    return rank, piv, ker
 
 
-def tangent_section(S, xs, log=print):
-    """Known directions in the kernel of the 512 x 576 Jacobian at x*: rescalings of the
-    factors of each term (48), the Lie algebra of G2 acting on all factors (14), and the
-    tangent space of the S3 family itself (kernel of the 88 x 108 Jacobian, pushed
-    forward to the 576 term coordinates)."""
-    z = full_point(S, xs)
-    zf = [float(t) for t in z]
-    X = [[float(c) for vec in t for c in vec] for t in term_vectors(S, z)]   # 24 x 24
-    def vec576(blocks):
-        out = []
-        for b in blocks:
-            out += b
-        return out
-    sc = []
-    for t in range(24):
-        for f1 in (0, 1):
-            blocks = [[0.0] * 24 for _ in range(24)]
-            blocks[t][8 * f1:8 * f1 + 8] = X[t][8 * f1:8 * f1 + 8]
-            blocks[t][16:24] = [-x for x in X[t][16:24]]
-            sc.append(vec576(blocks))
-    T = S.T
+def frank(vectors):
+    return rref(vectors)[0] if vectors else 0
+
+
+def stab_equations(T):
+    """Linear equations for (D1, D2, D3) in gl(8)^3 with (D1 x 1 x 1 + 1 x D2 x 1 + 1 x 1 x D3) T = 0.
+    Variable 64 f + 8 i + j is the entry (i, j) of D_{f+1}, acting by (D x)_i = sum_j D_ij x_j."""
     eqs = []
     for a in range(8):
         for b in range(8):
             for c in range(8):
-                row = [0] * 64
+                row = [0] * 192
                 for k in range(8):
-                    if T[a][b][k]:
-                        row[c * 8 + k] += T[a][b][k]
-                for k in range(8):
-                    row[k * 8 + a] -= T[k][b][c]
-                    row[k * 8 + b] -= T[a][k][c]
+                    row[8 * a + k] += T[k][b][c]
+                    row[64 + 8 * b + k] += T[a][k][c]
+                    row[128 + 8 * c + k] += T[a][b][k]
                 eqs.append(row)
-    der = nullspace_q(eqs, 64)
-    g2 = []
-    for dv in der:
-        Dm = [[float(dv[i * 8 + j]) for j in range(8)] for i in range(8)]
-        blocks = []
+    return eqs
+
+
+def skew_equations():
+    eqs = []
+    for f in range(3):
+        for i in range(8):
+            for j in range(i, 8):
+                row = [0] * 192
+                row[64 * f + 8 * i + j] += 1
+                row[64 * f + 8 * j + i] += 1
+                eqs.append(row)
+    return eqs
+
+
+def diagonal_equations():
+    eqs = []
+    for i in range(64):
+        for f in (1, 2):
+            row = [0] * 192
+            row[i], row[64 * f + i] = 1, -1
+            eqs.append(row)
+    return eqs
+
+
+def commute_equations(g):
+    M = matrix_of(g)
+    eqs = []
+    for f in range(3):
+        for i in range(8):
+            for j in range(8):
+                row = [0] * 192
+                for k in range(8):
+                    row[64 * f + 8 * i + k] += M[k][j]
+                    row[64 * f + 8 * k + j] -= M[i][k]
+                eqs.append(row)
+    return eqs
+
+
+def triple_mats(x):
+    return [[[x[64 * f + 8 * i + j] for j in range(8)] for i in range(8)] for f in range(3)]
+
+
+def triality_section(S, log=print):
+    """The Lie algebra of the stabilizer of T_O in GL(8)^3, exactly over Q.  It acts on a term
+    u (x) v (x) w by (D1 u, D2 v, D3 w).  Its skew part is the triality algebra, the Lie algebra of
+    the orthogonal autotopies (A, B, C), A(x) B(y) = C(xy), a group isomorphic to Spin(8)."""
+    E0, SK, DG = stab_equations(S.T), skew_equations(), diagonal_equations()
+    C3, C2 = commute_equations(V.P3), commute_equations(V.P2)
+    st = nullspace_q(E0, 192)
+    tri = nullspace_q(E0 + SK, 192)
+    g2 = nullspace_q(E0 + SK + DG, 192)
+    scal = [[(1 if f == 0 else -1 if f == 2 else 0) if i == j else 0
+             for f in range(3) for i in range(8) for j in range(8)],
+            [(1 if f == 1 else -1 if f == 2 else 0) if i == j else 0
+             for f in range(3) for i in range(8) for j in range(8)]]
+    log('    stabilizer of T_O in gl(8)^3: dim %d = %d (skew part, the triality algebra) + 2 (scalars'
+        ' a + b + c = 0): rank %d' % (len(st), len(tri), rank_q(tri + scal)))
+    log('    the projections of the triality algebra to D1, D2, D3 have ranks %s, so each is an'
+        ' isomorphism onto so(8)' % [rank_q([x[64 * f:64 * f + 64] for x in tri]) for f in range(3)])
+    log('    its diagonal part D1 = D2 = D3 has dim %d (the derivations, Lie algebra of G2)' % len(g2))
+    cst = nullspace_q(E0 + C3 + C2, 192)
+    cent = nullspace_q(E0 + SK + C3 + C2, 192)
+    cg2 = nullspace_q(E0 + SK + DG + C3 + C2, 192)
+    abelian = True
+    for x in cent:
+        for y in cent:
+            X, Y = triple_mats(x), triple_mats(y)
+            if any(sum(X[f][i][k] * Y[f][k][j] - Y[f][i][k] * X[f][k][j] for k in range(8))
+                   for f in range(3) for i in range(8) for j in range(8)):
+                abelian = False
+    log('    centralizer of S3: in the stabilizer dim %d, in the triality algebra dim %d (abelian: %s),'
+        ' in G2 dim %d' % (len(cst), len(cent), abelian, len(cg2)))
+    c3 = nullspace_q(E0 + SK + C3, 192)
+    c3g2 = nullspace_q(E0 + SK + DG + C3, 192)
+    log('    centralizer of P3 alone: in the triality algebra dim %d, in G2 dim %d' % (len(c3), len(c3g2)))
+    return tri, cent
+
+
+def tangent_section(S, xs, tri, cent, log=print):
+    """The kernel of the 512 x 576 Jacobian at the terms of x*, against the symmetries
+    (rescalings, triality algebra), the S3 family and the family of P3-invariant
+    decompositions; then the trilinear signatures <u_t v_t, w_t> of the terms."""
+    z = full_point(S, xs)
+    zf = [float(t) for t in z]
+    termsD = term_vectors(S, z)
+    terms = [tuple([float(c) for c in vec] for vec in t) for t in termsD]
+    X = [u + v + w for (u, v, w) in terms]
+
+    def act(x):
+        Ms = [[[float(e) for e in r] for r in Mf] for Mf in triple_mats(x)]
+        out = []
         for t in range(24):
-            blk = []
             for f in range(3):
-                x = X[t][8 * f:8 * f + 8]
-                blk += [sum(Dm[i][j] * x[j] for j in range(8)) for i in range(8)]
-            blocks.append(blk)
-        g2.append(vec576(blocks))
-    # the 88 representative polynomials as functions of all 108 parameters
+                vec = X[t][8 * f:8 * f + 8]
+                out += [sum(Ms[f][i][j] * vec[j] for j in range(8)) for i in range(8)]
+        return out
+
+    sc = []
+    for t in range(24):
+        for f1 in (0, 1):
+            v = [0.0] * 576
+            v[24 * t + 8 * f1:24 * t + 8 * f1 + 8] = X[t][8 * f1:8 * f1 + 8]
+            v[24 * t + 16:24 * t + 24] = [-x for x in X[t][16:24]]
+            sc.append(v)
+    trv = [act(x) for x in tri]
+    sym = sc + trv
     J108 = []
     for abc in S.reps:
         row = [0.0] * 108
@@ -632,21 +701,155 @@ def tangent_section(S, xs, log=print):
                         prod *= zf[i]
                 row[j] += prod
         J108.append(row)
-    ker = float_nullspace(J108)
+    r108, _, ker108 = rref(J108)
     fam = []
-    for dz in ker:
-        blocks = []
+    for dz in ker108:
+        v = []
         for tt in S.terms:
-            blocks.append([0.0 if e is None else e[0] * dz[e[1]] for vec in tt for e in vec])
-        fam.append(vec576(blocks))
+            v += [0.0 if e is None else e[0] * dz[e[1]] for vec in tt for e in vec]
+        fam.append(v)
     J = jacobian_rows(S, xs)
-    res = max(abs(sum(a * b for a, b in zip(row, v))) for v in sc + g2 + fam for row in J)
-    r1, r2, r3 = float_rank(sc), float_rank(sc + g2), float_rank(sc + g2 + fam)
-    log('    S3 family: 88 x 108 Jacobian at x* has rank %d, so the family has dimension %d'
-        % (108 - len(ker), len(ker)))
-    log('    max |J v| over the %d generated vectors: %.1e' % (len(sc + g2 + fam), res))
-    log('    rank of rescalings %d; + G2 (%d derivations) %d; + S3 family %d' % (r1, len(der), r2, r3))
-    return r1, r2, r3
+    res = max(abs(sum(a * b for a, b in zip(row, v))) for v in sym + fam for row in J)
+    rJ, pivJ, K = rref(J)
+    log('    S3 family: the 88 x 108 Jacobian at x* has rank %d, so the family has dimension %d'
+        % (r108, len(fam)))
+    log('    max |J v| over the %d rescaling, triality and family directions: %.1e' % (len(sym + fam), res))
+    log('    rank J = %d (pivots %.1e, %.1e), kernel dimension %d' % (rJ, pivJ[rJ - 1], pivJ[rJ], len(K)))
+    r_sc, r_sym, r_all = frank(sc), frank(sym), frank(sym + fam)
+    log('    ranks: rescalings %d; + triality algebra %d; + S3 family %d' % (r_sc, r_sym, r_all))
+    in_sc = len(fam) + r_sc - frank(fam + sc)
+    cv = [act(x) for x in cent]
+    log('    S3 family: %d = %d (rescalings) + %d (centralizer of S3; rank of family + centralizer %d)'
+        ' + %d (moduli)' % (len(fam), in_sc, frank(sc + cv) - r_sc, frank(fam + cv),
+                            len(fam) - (r_sym + len(fam) - r_all)))
+    # the action of S3 on term space: g sends term t to the term sigma_g(t) = g.t
+    G = sorted(S.G)
+    P3sq = V.compose(V.P3, V.P3)
+    sign = [1 if g in (V.IDENTITY, V.P3, P3sq) else -1 for g in G]
+    Ms = [matrix_of(g) for g in G]
+    sigma = []
+    for M in Ms:
+        s_g = []
+        for (u, v, w) in terms:
+            img = [[sum(M[i][j] * vec[j] for j in range(8)) for i in range(8)] for vec in (u, v, w)]
+            hit = [s for s in range(24) if max(abs(a - b) for f in range(3)
+                                                for a, b in zip(img[f], terms[s][f])) < 1e-9]
+            assert len(hit) == 1
+            s_g.append(hit[0])
+        sigma.append(s_g)
+
+    def apply(k, vec):
+        out = [0.0] * 576
+        M = Ms[k]
+        for t in range(24):
+            s = sigma[k][t]
+            for f in range(3):
+                blk = vec[24 * t + 8 * f:24 * t + 8 * f + 8]
+                out[24 * s + 8 * f:24 * s + 8 * f + 8] = [sum(M[i][j] * blk[j] for j in range(8))
+                                                          for i in range(8)]
+        return out
+
+    def isotypic(vecs):
+        triv, sgn, two = [], [], []
+        for v in vecs:
+            imgs = [apply(k, v) for k in range(6)]
+            a = [sum(im[i] for im in imgs) / 6 for i in range(576)]
+            b = [sum(sign[k] * imgs[k][i] for k in range(6)) / 6 for i in range(576)]
+            triv.append(a)
+            sgn.append(b)
+            two.append([v[i] - a[i] - b[i] for i in range(576)])
+        return frank(triv), frank(sgn), frank(two)
+
+    kt, ks, k2 = isotypic(K)
+    yt, ys, y2 = isotypic(sym)
+    log('    ker J by S3-isotypic type: trivial %d (symmetries %d; the S3 family is all of it), sign %d'
+        ' (symmetries %d), 2-dimensional %d (symmetries %d)' % (kt, yt, ks, ys, k2, y2))
+    # Z3 = <P3>: the P3-invariant term vectors W, and the Jacobian on W
+    i3 = G.index(V.P3)
+    W = []
+    for t in range(24):
+        orb = [t, sigma[i3][t], sigma[i3][sigma[i3][t]]]
+        if min(orb) != t:
+            continue
+        for f in range(3):
+            if orb[1] == t:
+                for h in H_BASIS:
+                    v = [0.0] * 576
+                    v[24 * t + 8 * f:24 * t + 8 * f + 8] = [float(c) for c in h]
+                    W.append(v)
+            else:
+                for i in range(8):
+                    v = [0.0] * 576
+                    v[24 * t + 8 * f + i] = 1.0
+                    v1 = apply(i3, v)
+                    v2 = apply(i3, v1)
+                    W.append([a + b + c for a, b, c in zip(v, v1, v2)])
+    cols = [[J[r][c] for r in range(512)] for c in range(576)]
+    JW = []
+    for w in W:
+        out = [0.0] * 512
+        for c, wc in enumerate(w):
+            if wc:
+                out = [a + wc * b for a, b in zip(out, cols[c])]
+        JW.append(out)
+    rW, pivW, _ = rref(JW)
+    tr3 = sum(V.P3[1][i] for i in range(8) if V.P3[0][i] == i)
+    ninv = (512 + 2 * tr3 ** 3) // 3
+    sym3 = []
+    for v in sym:
+        v1 = apply(i3, v)
+        v2 = apply(i3, v1)
+        sym3.append([(a + b + c) / 3 for a, b, c in zip(v, v1, v2)])
+    r_sym3 = frank(sym3)
+    zdim = len(W) - rW
+    log('    Z3 = <P3>: P3-invariant term vectors, dim %d; P3-invariant tensors, dim (512 + 2*%d^3)/3 = %d;'
+        ' rank of J on them %d (pivots %.1e, %.1e)' % (len(W), tr3, ninv, rW, pivW[rW - 1], pivW[rW]))
+    r_sc3 = frank(sym3[:len(sc)])
+    log('    so the P3-invariant decompositions near x* form a manifold of dimension %d = %d (rescalings)'
+        ' + %d (centralizer of P3) + %d (moduli)' % (zdim, r_sc3, r_sym3 - r_sc3, zdim - r_sym3))
+    kz = []
+    for v in K:
+        v1 = apply(i3, v)
+        v2 = apply(i3, v1)
+        kz.append([(a + b + c) / 3 for a, b, c in zip(v, v1, v2)])
+    r_span = frank(sym + kz)
+    log('    its tangent space (dim %d) and the symmetry directions span %d dimensions = the kernel of J'
+        % (frank(kz), r_span))
+    log('    kernel dimension %d = %d (rescalings) + %d (triality algebra) + %d (moduli: %d in the S3'
+        ' family, %d of sign type)' % (len(K), r_sc, r_sym - r_sc, len(K) - r_sym, r_all - r_sym,
+                                       len(K) - r_all))
+    # trilinear signatures
+    nz = [(a, b, c, S.T[a][b][c]) for a in range(8) for b in range(8) for c in range(8) if S.T[a][b][c]]
+    sD = [sum(val * u[a] * v[b] * w[c] for (a, b, c, val) in nz) for (u, v, w) in termsD]
+    DS = []
+    for (u, v, w) in terms:
+        gu, gv, gw = [0.0] * 8, [0.0] * 8, [0.0] * 8
+        for (a, b, c, val) in nz:
+            gu[a] += val * v[b] * w[c]
+            gv[b] += val * u[a] * w[c]
+            gw[c] += val * u[a] * v[b]
+        DS.append(gu + gv + gw)
+
+    def ds(vec):
+        return [sum(p * q for p, q in zip(DS[t], vec[24 * t:24 * t + 24])) for t in range(24)]
+
+    groups = []
+    for t, tt in enumerate(S.terms):
+        key = frozenset(e[1] for vec in tt for e in vec if e is not None)
+        if key not in [k for k, _ in groups]:
+            groups.append((key, [t]))
+        else:
+            [g for k, g in groups if k == key][0].append(t)
+    log('    signatures s_t = <u_t v_t, w_t>: sum_t s_t - 64 = %.1e' % (sum(sD) - 64))
+    for key, ts in groups:
+        log('      terms %-26s s = %+.12f (spread %.0e)' % (ts, float(sD[ts[0]]),
+                                                         float(max(sD[t] for t in ts) - min(sD[t] for t in ts))))
+    inv = max(abs(x) for v in sym for x in ds(v))
+    dK = [ds(v) for v in K]
+    rdk = frank(dK)
+    log('    max |ds| on the rescaling and triality directions: %.1e (s is invariant)' % inv)
+    log('    rank of ds on the S3 family %d; on ker J %d, so its kernel there has dimension %d'
+        ' (the symmetry directions span %d)' % (frank([ds(v) for v in fam]), rdk, len(K) - rdk, r_sym))
 
 
 def jacobian_section(S, xs, log=print):
@@ -691,7 +894,7 @@ def jacobian_section(S, xs, log=print):
 
 
 def main():
-    which = set(sys.argv[1:]) or {'polish', 'pslq', 'reps', 'blocks', 'jacobian', 'tangent'}
+    which = set(sys.argv[1:]) or {'polish', 'pslq', 'reps', 'blocks', 'triality', 'jacobian', 'tangent'}
     cert = os.path.join(HERE, 'data', 'oct_r24_s3_krawczyk.cert.txt')
     if not os.path.exists(cert):
         cert = os.path.join(HERE, 'oct_r24_s3_krawczyk.cert.txt')
@@ -718,15 +921,15 @@ def main():
     if 'blocks' in which:
         print('== blocks')
         blocks_section(S, xs, Dm)
+    if 'triality' in which or 'tangent' in which:
+        print('== triality')
+        tri, cent = triality_section(S)
     if 'jacobian' in which or 'tangent' in which:
         print('== jacobian')
-        rank = jacobian_section(S, xs)
+        jacobian_section(S, xs)
     if 'tangent' in which:
         print('== tangent')
-        r1, r2, r3 = tangent_section(S, xs)
-        print('    kernel dimension %d = %d (rescalings) + %d (G2) + %d (S3 family) + %d (not explained);'
-              % (576 - rank, r1, r2 - r1, r3 - r2, 576 - rank - r3))
-        print('    the orbits of the S3 family under rescalings and G2 give local dimension >= %d' % r3)
+        tangent_section(S, xs, tri, cent)
 
 
 if __name__ == '__main__':

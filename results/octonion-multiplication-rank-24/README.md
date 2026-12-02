@@ -78,7 +78,7 @@ that found the certificate and runs in 2 s. CI runs it on every push.
 | [`data/oct_r24_s3_krawczyk.cert.txt`](data/oct_r24_s3_krawczyk.cert.txt) | the certificate. `FREE_MASK` lists the 88 free parameters among the 108, `X0_NUM` holds X (x₀ = X/2²⁶), and `Y0` … `Y87` are the rows of Y′ (Y = Y′/2¹⁶). |
 | [`data/oct_r24_xstar.txt`](data/oct_r24_xstar.txt) | the zero x\* and the 24 terms, to 60 digits |
 | [`verify.py`](verify.py) | independent exact checker, steps 1–7 |
-| [`analysis.py`](analysis.py) | Section 6: Newton polishing, PSLQ, representations, blocks, Jacobian, tangent directions |
+| [`analysis.py`](analysis.py) | Section 6: Newton polishing, PSLQ, representations, blocks, the triality algebra (exact), the Jacobian, the kernel against the symmetries and the P₃-invariant family, trilinear signatures |
 | [`src/`](src/) | the program `fmm` (Rust); `fmm oct-cert-s3` produced the certificate |
 | [`src/emit_lean_data.py`](src/emit_lean_data.py) | writes the data block of the Lean module (`--check` compares it) |
 
@@ -96,7 +96,7 @@ cd lean && lake build OctonionMM               # kernel check, about 50 s
 cd ../results/octonion-multiplication-rank-24
 python3 verify.py                               # VERIFIED ... [7] ... agree, 2 s
 python3 src/emit_lean_data.py --check           # OK
-python3 analysis.py polish reps blocks jacobian tangent   # 10 s
+python3 analysis.py polish reps blocks triality jacobian tangent   # 30 s
 python3 analysis.py pslq                        # PSLQ at 600 digits; PSLQ_PROCS=16 for 1 min
 cd src && cargo build --release --no-default-features
 ./target/release/fmm oct-cert-s3 --out new.cert.txt       # 5 s

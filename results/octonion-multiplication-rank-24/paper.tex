@@ -68,9 +68,10 @@ in the paper and is not formalized. A separately written checker repeats every s
 rational arithmetic. The solution is an algebraic point; at precision $600$ digits, PSLQ finds
 no polynomial of degree at most $12$ with moderate coefficients that vanishes at any of its
 coordinates. We also show, with a Lean proof, that this symmetric ansatz has no solution over
-any commutative ring in which $2$ is not a unit. We describe the local geometry of the
-solution and searches for decompositions with more symmetry or of smaller rank. These searches
-found nothing.
+any commutative ring in which $2$ is not a unit. Numerically, the solution lies on a family of
+decompositions of dimension $82$, which has six parameters up to rescaling and triality. We
+also describe searches for decompositions with more symmetry or of smaller rank. These
+searches found nothing.
 \end{abstract}
 
 \maketitle
@@ -379,24 +380,61 @@ a tensor with flattening ranks $(4,4,4)$, and each orbit restricted to $HHH$ giv
 flattening ranks $(2,2,2)$. The Frobenius norm of the six-term part on
 $HHH$ is about $19$, against $4$ for $\TO$, so the two parts cancel substantially.
 
-\subsection{Local geometry}
+\subsection{Local geometry}\label{sec:geometry}
 Let $\Phi\colon(\RR^8\times\RR^8\times\RR^8)^{24}\to\RR^{512}$ map $24$ unrestricted terms to their
 sum. At the terms of $x^*$ its Jacobian has numerical rank $494$. Elimination with complete
 pivoting in double precision, with entries rounded from a $330$-digit approximation of $x^*$,
 gives the pivots $1.13\cdot10^{-2}$ and then $1.35\cdot10^{-14}$. So $x^*$ is a critical point of
-$\Phi$. The
-kernel, of dimension $82$, bounds the dimension of the set of rank-$24$ decompositions near
-$x^*$ from above. Known directions in it span $69$ dimensions (numerically):
-\begin{itemize}
-\item $48$ from the rescalings of the factors of each term;
-\item $14$ more from the Lie algebra of $G_2$, the derivations of $\OO$;
-\item $7$ more from the $S_3$ family itself.
-\end{itemize}
-The $S_3$ family is the zero set of the $88$ equations in all $108$ parameters, which is smooth
-of dimension $20$ near $z^*$ because its Jacobian has rank $88$ (by \cref{thm:krawczyk}, the
-$88\times88$ block of the free parameters is invertible at $x^*$). The centralizer of $S_3$ in
-$G_2$ is $1$-dimensional; its generator moves $z^*$, and not by a rescaling. Thirteen kernel
-directions are not explained by these symmetries.
+$\Phi$, and the kernel, of dimension $82$, bounds the dimension of the set of real rank-$24$
+decompositions near $x^*$ from above. We show that the bound is attained.
+
+\emph{Symmetries.} A triple $(D_1,D_2,D_3)$ of $8\times8$ matrices acts on a term by
+$u\otimes v\otimes w\mapsto D_1u\otimes v\otimes w+u\otimes D_2v\otimes w+u\otimes v\otimes D_3w$.
+If the triple annihilates $\TO$, it moves decompositions of $\TO$ along their set. By exact
+linear algebra over $\QQ$, these triples form a Lie algebra of dimension $30$. It consists of the
+scalars $(a,b,c)$ with $a+b+c=0$ and of the $28$-dimensional \emph{triality algebra} of
+skew-symmetric triples. Each of the three projections maps the triality algebra isomorphically
+onto $\mathfrak{so}_8$. It is the Lie algebra of the group of orthogonal autotopies $(A,B,C)$,
+$A(x)B(y)=C(xy)$, which is isomorphic to $\mathrm{Spin}(8)$~\cite{Baez02}, and its diagonal
+$D_1=D_2=D_3$ is the Lie algebra of $G_2$. The centralizer of $S_3$ in the triality algebra is
+abelian of dimension $3$ and meets the Lie algebra of $G_2$ in dimension $1$. The centralizer of
+$P_3$ alone has dimension $10$.
+
+\emph{The kernel.} Numerically, the kernel has dimension $82=48+28+6$. The rescalings of the
+factors of each term give $48$ directions, the triality algebra gives $28$ more, and the remaining
+$6$ are moduli. The $S_3$ family, the zero set of the $88$ equations in all $108$ parameters, is
+smooth of dimension $20$ near $z^*$, because its Jacobian has rank $88$ (by \cref{thm:krawczyk},
+the $88\times88$ block of the free parameters is invertible at $x^*$). Its tangent space splits as
+$20=12+3+5$: $12$ rescalings that respect the symmetry, $3$ directions from the centralizer of
+$S_3$, and $5$ moduli. As a representation of $S_3$, the kernel is
+$20\cdot\mathbf1^+\oplus20\cdot\mathbf1^-\oplus21\cdot\mathbf2$. The trivial part is the tangent
+space of the $S_3$ family, and the $\mathbf2$-isotypic part consists of symmetry directions. The
+sign part consists of $19$ symmetry directions and the sixth modulus, which is fixed by $P_3$ and
+reversed by $P_2$.
+
+\emph{The sixth modulus is a deformation.} Consider the $216$-dimensional space of
+$P_3$-invariant term vectors: six terms in $\Fix(P_3)$ and six orbits of three. On it the
+Jacobian has rank $176$, the dimension of the space of $P_3$-invariant tensors; the pivots are
+$9.6\cdot10^{-3}$ and then $2.6\cdot10^{-15}$. By the implicit function theorem, the
+$P_3$-invariant decompositions near $x^*$ form a manifold of dimension $40=24+10+6$
+(rescalings, the centralizer of $P_3$, moduli). It contains the $S_3$ family, and the sixth
+modulus is tangent to it. Its tangent space and the symmetry directions together span the
+kernel. Hence the real rank-$24$ decompositions near $x^*$ form a set of dimension exactly $82$,
+which contains a manifold of dimension $82$ through $x^*$. Up to rescaling and triality they
+depend on $6$ parameters, and the $S_3$-invariant ones form a $5$-parameter subfamily. Every
+rank used in this argument enters as a lower bound, which is an open condition at $x^*$. So the
+argument could be made rigorous with interval arithmetic, but we have not done so.
+
+\emph{Trilinear signatures.} For a term $u\otimes v\otimes w$ let
+$s=\langle uv,w\rangle=\sum_{ijk}(\TO)_{ijk}u_iv_jw_k$. The value $s$ does not change under
+rescalings $(\alpha u,\beta v,\gamma w)$ with $\alpha\beta\gamma=1$ or under orthogonal
+autotopies, since $\langle A(u)B(v),C(w)\rangle=\langle C(uv),C(w)\rangle$. In every
+decomposition of $\TO$ the values for the terms sum to $\langle\TO,\TO\rangle=64$. At $x^*$ they
+are constant on pairs and orbits: $-0.0221$, $0.7113$ and $5.2924$ on the three pairs, and
+$4.9438$, $0.9957$ and $2.7333$ on the three orbits. Their differential has rank $5$ on the
+tangent space of the $S_3$ family and rank $6$ on the kernel. On the kernel it vanishes exactly
+on the $76$ symmetry directions. So, to first order, the signatures are local coordinates on the
+six moduli.
 
 \subsection{Two must be a unit}\label{sec:parity}
 \begin{proof}[Proof of \cref{thm:two}]
@@ -424,7 +462,8 @@ for rank $25$ in $64$ of $64$ runs and for rank $24$ in $0$ of $216$ runs; the n
 terms blew up.
 \item \emph{Other ansätze of rank $24$.} An ansatz invariant only under the cyclic group
 $\langle P_3\rangle$, with six terms in $\Fix(P_3)$ and six orbits of three, converged in $40$
-of $200$ runs. This is a second family, with $176$ equations in $216$ parameters. An ansatz
+of $200$ runs. It has $176$ equations in $216$ parameters, and its solutions include the $S_3$
+family; near $x^*$ they form a manifold of dimension $40$ (\cref{sec:geometry}). An ansatz
 with three fixed terms and seven orbits did not converge, and neither did a $P_3$-ansatz with
 paired orbits.
 \item \emph{Rank $23$ and $22$.} $P_3$-invariant ansätze of rank $23$ (two shapes, $200$ runs
@@ -487,10 +526,10 @@ The repository runs \code{lake build}, the axiom audit and \code{verify.py} on e
 Is $\R_\QQ(\TO)\le24$? Is there a rank-$24$ decomposition over a number field of small degree?
 \end{question}
 
-The solution found here lies in a family of dimension (numerically) at least $69$, and the
-parity obstruction
-of \cref{thm:two} concerns only the symmetric ansatz. A rational point on a different family
-would give $\R_{\ZZ[1/N]}(\TO)\le24$.
+The solution found here lies, numerically, on a family of dimension $82$ with six essential
+parameters (\cref{sec:geometry}). The parity obstruction of \cref{thm:two} uses $P_2$, so it does
+not apply to the $P_3$-invariant part of this family. A rational point on this family, or on
+another one, would give $\R_{\ZZ[1/N]}(\TO)\le24$.
 
 \begin{question}
 Is $\R_\RR(\TO)\le23$? The gap to the lower bound $18$ of~\cite{Jai26} is now six.
