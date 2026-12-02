@@ -37,6 +37,161 @@ pub enum Format {
     UpperTri(usize),
     /// Structured `n x n` product (`ug6`, `ul6`, `us6`, ...) or `X X^T` (`gt6`, `ut6`, ...), see `StructOp`.
     Struct(StructOp, usize),
+    /// Rectangular structured sub-blocks (`ug4x8`, `ugl4x4`, `ggl4x4x4`, `pair3x3`, `kg6x3`, `sg6x3`, `wg6x3`), see `RectOp`.
+    Rect(RectOp),
+    /// Lie bracket `[K, K'] = K K' - K' K` on skew-symmetric `n x n` matrices `so_n` (`3 <= n <= 8`, dims `n(n-1)/2 <= 28`).
+    LieBracket(usize),
+}
+
+/// Rectangular structured sub-tensors used for Serendipitous / coupled block constructions.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum RectOp {
+    /// `ug<m>x<p>`: `U_{m x m} * G_{m x p}` (dims: `m(m+1)/2`, `m*p`, `m*p`).
+    UG { m: usize, p: usize },
+    /// `ugl<m>x<p1>`: `U_{m x m} * [G_{m x p1} | L_{m x m}]` (dims: `m(m+1)/2`, `m*p1 + m(m+1)/2`, `m*(p1+m)`).
+    UGL { m: usize, p1: usize },
+    /// `ggl<m>x<k>x<p1>`: `G_{m x k} * [G_{k x p1} | L_{k x k}]` (dims: `m*k`, `k*p1 + k(k+1)/2`, `m*(p1+k)`).
+    GGL { m: usize, k: usize, p1: usize },
+    /// `ug<x><m>x<p1>` (`x` in `s, w, k`): `U_{m x m} * [G_{m x p1} | X_{m x m}]`.
+    UGX { kind: Kind, m: usize, p1: usize },
+    /// `gg<x><m>x<k>x<p1>` (`x` in `s, w, k`): `G_{m x k} * [G_{k x p1} | X_{k x k}]`.
+    GGX { kind: Kind, m: usize, k: usize, p1: usize },
+    /// `pair<m>x<p>`: `(A, [G1 | G2]) -> [A*G2 | A^T*G1]` where `A` is `m x m` and `G1, G2` are `m x p`.
+    PairT { m: usize, p: usize },
+    /// `kg<n>x<p>`, `sg<n>x<p>`, `wg<n>x<p>`: structured `n x n` matrix `X` (`K`, `S`, or `W`) times `n x p` general panel `G`.
+    Panel { kind: Kind, n: usize, p: usize },
+}
+
+impl RectOp {
+    pub fn dims(self) -> [usize; 3] {
+        match self {
+            RectOp::UG { m, p } => [m * (m + 1) / 2, m * p, m * p],
+            RectOp::UGL { m, p1 } => [m * (m + 1) / 2, m * p1 + m * (m + 1) / 2, m * (p1 + m)],
+            RectOp::GGL { m, k, p1 } => [m * k, k * p1 + k * (k + 1) / 2, m * (p1 + k)],
+            RectOp::UGX { kind, m, p1 } => [m * (m + 1) / 2, m * p1 + kind.params(m), m * (p1 + m)],
+            RectOp::GGX { kind, m, k, p1 } => [m * k, k * p1 + kind.params(k), m * (p1 + k)],
+            RectOp::PairT { m, p } => [m * m, 2 * m * p, 2 * m * p],
+            RectOp::Panel { kind, n, p } => [kind.params(n), n * p, n * p],
+        }
+    }
+
+    pub fn entries(self) -> Vec<(usize, usize, usize, i32)> {
+        let mut v = Vec::new();
+        match self {
+            RectOp::UG { m, p } => {
+                for i in 0..m {
+                    for j in i..m {
+                        let a = ut_idx(m, i, j);
+                        for k in 0..p {
+                            v.push((a, j * p + k, i * p + k, 1));
+                        }
+                    }
+                }
+            }
+            RectOp::UGL { m, p1 } => {
+                let p_tot = p1 + m;
+                let g_off = m * p1;
+                for i in 0..m {
+                    for j in i..m {
+                        let a = ut_idx(m, i, j);
+                        for col in 0..p1 {
+                            v.push((a, j * p1 + col, i * p_tot + col, 1));
+                        }
+                        for col in 0..=j {
+                            let b = g_off + ut_idx(m, col, j);
+                            v.push((a, b, i * p_tot + p1 + col, 1));
+                        }
+                    }
+                }
+            }
+            RectOp::GGL { m, k, p1 } => {
+                let p_tot = p1 + k;
+                let g_off = k * p1;
+                for i in 0..m {
+                    for j in 0..k {
+                        let a = i * k + j;
+                        for col in 0..p1 {
+                            v.push((a, j * p1 + col, i * p_tot + col, 1));
+                        }
+                        for col in 0..=j {
+                            let b = g_off + ut_idx(k, col, j);
+                            v.push((a, b, i * p_tot + p1 + col, 1));
+                        }
+                    }
+                }
+            }
+            RectOp::UGX { kind, m, p1 } => {
+                let p_tot = p1 + m;
+                let g_off = m * p1;
+                for i in 0..m {
+                    for j in i..m {
+                        let a = ut_idx(m, i, j);
+                        for col in 0..p1 {
+                            v.push((a, j * p1 + col, i * p_tot + col, 1));
+                        }
+                        for col in 0..m {
+                            if let Some((bx, sg)) = kind.pol(m, j, col) {
+                                v.push((a, g_off + bx, i * p_tot + p1 + col, sg));
+                            }
+                        }
+                    }
+                }
+            }
+            RectOp::GGX { kind, m, k, p1 } => {
+                let p_tot = p1 + k;
+                let g_off = k * p1;
+                for i in 0..m {
+                    for j in 0..k {
+                        let a = i * k + j;
+                        for col in 0..p1 {
+                            v.push((a, j * p1 + col, i * p_tot + col, 1));
+                        }
+                        for col in 0..k {
+                            if let Some((bx, sg)) = kind.pol(k, j, col) {
+                                v.push((a, g_off + bx, i * p_tot + p1 + col, sg));
+                            }
+                        }
+                    }
+                }
+            }
+            RectOp::PairT { m, p } => {
+                let mp = m * p;
+                for i in 0..m {
+                    for j in 0..m {
+                        let a = i * m + j;
+                        for k in 0..p {
+                            // First output block: (A * G2)[i, k] = sum_j A[i, j] * G2[j, k]
+                            v.push((a, mp + j * p + k, i * p + k, 1));
+                            // Second output block: (A^T * G1)[j, k] = sum_i A[i, j] * G1[i, k]
+                            v.push((a, i * p + k, mp + j * p + k, 1));
+                        }
+                    }
+                }
+            }
+            RectOp::Panel { kind, n, p } => {
+                for i in 0..n {
+                    for j in 0..n {
+                        if let Some((a, sa)) = kind.pol(n, i, j) {
+                            for k in 0..p {
+                                v.push((a, j * p + k, i * p + k, sa));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        v
+    }
+
+    pub fn entry(self, a: usize, b: usize, c: usize) -> i32 {
+        let mut tot = 0;
+        for (ea, eb, ec, sg) in self.entries() {
+            if ea == a && eb == b && ec == c {
+                tot += sg;
+            }
+        }
+        tot
+    }
 }
 
 /// Matrix structure codes of the ISSAC 2026 structured catalog (`khoruzhii/flip-cpd`, `generators.md`).
@@ -87,7 +242,7 @@ impl Kind {
         }
     }
     /// Parameter index and sign of matrix entry `(r, c)` (`None` when the entry is structurally zero).
-    fn pol(self, n: usize, r: usize, c: usize) -> Option<(usize, i32)> {
+    pub fn pol(self, n: usize, r: usize, c: usize) -> Option<(usize, i32)> {
         let (lo, hi) = (r.min(c), r.max(c));
         match self {
             Kind::G => Some((r * n + c, 1)),
@@ -202,6 +357,41 @@ pub fn ut_pair(n: usize, mut idx: usize) -> (usize, usize) {
     unreachable!("upper-triangular index out of range")
 }
 
+/// Nonzero tensor entries `(a, b, c, sign)` for the Lie bracket `[K, K'] = K K' - K' K` on `so_n`.
+pub fn lie_entries(n: usize) -> Vec<(usize, usize, usize, i32)> {
+    let mut v = Vec::new();
+    for i in 0..n {
+        for k in (i + 1)..n {
+            let (c, _) = Kind::K.pol(n, i, k).unwrap();
+            for j in 0..n {
+                if j == i || j == k {
+                    continue;
+                }
+                let (a1, sa1) = Kind::K.pol(n, i, j).unwrap();
+                let (b1, sb1) = Kind::K.pol(n, j, k).unwrap();
+                // (K K')_{i,k} term: K_{i,j} K'_{j,k}
+                v.push((a1, b1, c, sa1 * sb1));
+                // -(K' K)_{i,k} term: -K'_{i,j} K_{j,k} = -(K_{j,k} K'_{i,j})
+                v.push((b1, a1, c, -(sa1 * sb1)));
+            }
+        }
+    }
+    v
+}
+
+/// Inverse of `Kind::K` parameter index: returns `(i, j)` with `0 <= i < j < n`.
+#[inline]
+pub fn skew_pair(n: usize, mut idx: usize) -> (usize, usize) {
+    for i in 0..n {
+        let len = n - 1 - i;
+        if idx < len {
+            return (i, i + 1 + idx);
+        }
+        idx -= len;
+    }
+    unreachable!("skew-symmetric index out of range")
+}
+
 impl Format {
     pub fn new(m: usize, n: usize, p: usize) -> Result<Self, String> {
         let f = Format::MatMul { m, n, p };
@@ -214,11 +404,18 @@ impl Format {
         Ok(f)
     }
 
-    /// Parses `MxNxP` (also accepts `M,N,P` and `<M,N,P>`), `oct`/`octonion`, or `uuN` (`2 <= N <= 10`).
+    /// Parses `MxNxP` (also accepts `M,N,P` and `<M,N,P>`), `oct`/`octonion`, `uuN`, `lieN`, or rect/struct formats.
     pub fn parse(s: &str) -> Result<Self, String> {
         let t = s.trim().trim_start_matches('<').trim_end_matches('>');
         if t.eq_ignore_ascii_case("oct") || t.eq_ignore_ascii_case("octonion") {
             return Ok(Format::Octonion);
+        }
+        if let Some(rest) = t.strip_prefix("lie").or_else(|| t.strip_prefix("LIE")) {
+            let n: usize = rest.parse().map_err(|e| format!("bad format {s:?}: {e}"))?;
+            if !(3..=11).contains(&n) {
+                return Err(format!("bad format {s:?}: lieN requires 3 <= N <= 11 (<= 55 entries)"));
+            }
+            return Ok(Format::LieBracket(n));
         }
         if let Some(rest) = t.strip_prefix("uu").or_else(|| t.strip_prefix("UU")) {
             let n: usize = rest.parse().map_err(|e| format!("bad format {s:?}: {e}"))?;
@@ -226,6 +423,9 @@ impl Format {
                 return Err(format!("bad format {s:?}: uuN requires 2 <= N <= 10 (<= 55 entries)"));
             }
             return Ok(Format::UpperTri(n));
+        }
+        if let Some(f) = Self::parse_rect(t) {
+            return f;
         }
         if let Some(f) = Self::parse_struct(t) {
             return f;
@@ -235,9 +435,115 @@ impl Format {
             .map(|x| x.trim().parse::<usize>().map_err(|e| format!("bad format {s:?}: {e}")))
             .collect::<Result<_, _>>()?;
         if v.len() != 3 {
-            return Err(format!("bad format {s:?}: expected MxNxP, oct or uuN"));
+            return Err(format!("bad format {s:?}: expected MxNxP, oct, lieN or uuN"));
         }
         Format::new(v[0], v[1], v[2])
+    }
+
+    /// Rectangular structured formats: `ug<m>x<p>`, `ugl<m>x<p1>`, `ggl<m>x<k>x<p1>`,
+    /// `ug(s|w|k)<m>x<p1>`, `gg(s|w|k)<m>x<k>x<p1>`, `pair<m>x<p>`, `kg<n>x<p>`, `sg<n>x<p>`, `wg<n>x<p>`.
+    fn parse_rect(t: &str) -> Option<Result<Self, String>> {
+        let low = t.to_ascii_lowercase();
+        let op = if let Some(rest) = low.strip_prefix("ugl") {
+            let parts: Vec<&str> = rest.split('x').collect();
+            if parts.len() != 2 {
+                return None;
+            }
+            let (m, p1) = (parts[0].parse::<usize>().ok()?, parts[1].parse::<usize>().ok()?);
+            if m == 0 || p1 == 0 {
+                return Some(Err(format!("bad format {t:?}: dimensions must be > 0")));
+            }
+            RectOp::UGL { m, p1 }
+        } else if let Some((kind, rest)) = low
+            .strip_prefix("ugs")
+            .map(|r| (Kind::S, r))
+            .or_else(|| low.strip_prefix("ugw").map(|r| (Kind::W, r)))
+            .or_else(|| low.strip_prefix("ugk").map(|r| (Kind::K, r)))
+        {
+            let parts: Vec<&str> = rest.split('x').collect();
+            if parts.len() != 2 {
+                return None;
+            }
+            let (m, p1) = (parts[0].parse::<usize>().ok()?, parts[1].parse::<usize>().ok()?);
+            if m == 0 || p1 == 0 || (kind == Kind::K && m < 2) {
+                return Some(Err(format!("bad format {t:?}: invalid dimensions")));
+            }
+            RectOp::UGX { kind, m, p1 }
+        } else if let Some(rest) = low.strip_prefix("ggl") {
+            let parts: Vec<&str> = rest.split('x').collect();
+            if parts.len() != 3 {
+                return None;
+            }
+            let (m, k, p1) = (
+                parts[0].parse::<usize>().ok()?,
+                parts[1].parse::<usize>().ok()?,
+                parts[2].parse::<usize>().ok()?,
+            );
+            if m == 0 || k == 0 || p1 == 0 {
+                return Some(Err(format!("bad format {t:?}: dimensions must be > 0")));
+            }
+            RectOp::GGL { m, k, p1 }
+        } else if let Some((kind, rest)) = low
+            .strip_prefix("ggs")
+            .map(|r| (Kind::S, r))
+            .or_else(|| low.strip_prefix("ggw").map(|r| (Kind::W, r)))
+            .or_else(|| low.strip_prefix("ggk").map(|r| (Kind::K, r)))
+        {
+            let parts: Vec<&str> = rest.split('x').collect();
+            if parts.len() != 3 {
+                return None;
+            }
+            let (m, k, p1) = (
+                parts[0].parse::<usize>().ok()?,
+                parts[1].parse::<usize>().ok()?,
+                parts[2].parse::<usize>().ok()?,
+            );
+            if m == 0 || k == 0 || p1 == 0 || (kind == Kind::K && k < 2) {
+                return Some(Err(format!("bad format {t:?}: invalid dimensions")));
+            }
+            RectOp::GGX { kind, m, k, p1 }
+        } else if let Some(rest) = low.strip_prefix("ug") {
+            let parts: Vec<&str> = rest.split('x').collect();
+            if parts.len() != 2 {
+                return None;
+            }
+            let (m, p) = (parts[0].parse::<usize>().ok()?, parts[1].parse::<usize>().ok()?);
+            if m == 0 || p == 0 {
+                return Some(Err(format!("bad format {t:?}: dimensions must be > 0")));
+            }
+            RectOp::UG { m, p }
+        } else if let Some(rest) = low.strip_prefix("pair") {
+            let parts: Vec<&str> = rest.split('x').collect();
+            if parts.len() != 2 {
+                return None;
+            }
+            let (m, p) = (parts[0].parse::<usize>().ok()?, parts[1].parse::<usize>().ok()?);
+            if m == 0 || p == 0 {
+                return Some(Err(format!("bad format {t:?}: dimensions must be > 0")));
+            }
+            RectOp::PairT { m, p }
+        } else if let Some((kind, rest)) = low
+            .strip_prefix("kg")
+            .map(|r| (Kind::K, r))
+            .or_else(|| low.strip_prefix("sg").map(|r| (Kind::S, r)))
+            .or_else(|| low.strip_prefix("wg").map(|r| (Kind::W, r)))
+        {
+            let parts: Vec<&str> = rest.split('x').collect();
+            if parts.len() != 2 {
+                return None;
+            }
+            let (n, p) = (parts[0].parse::<usize>().ok()?, parts[1].parse::<usize>().ok()?);
+            if n < 2 || p == 0 {
+                return Some(Err(format!("bad format {t:?}: requires n >= 2 and p >= 1")));
+            }
+            RectOp::Panel { kind, n, p }
+        } else {
+            return None;
+        };
+        if op.dims().iter().any(|&d| d > 64) {
+            return Some(Err(format!("bad format {t:?}: a mode has more than 64 entries (u64 masks)")));
+        }
+        Some(Ok(Format::Rect(op)))
     }
 
     /// `<op><n>` with a two-letter op (`ug`, `ul`, `us`, `sg`, `ss`, `gt`, `ut`, ...) and `2 <= n <= 8`.
@@ -277,6 +583,11 @@ impl Format {
                 [d, d, d]
             }
             Format::Struct(op, n) => op.dims(n),
+            Format::Rect(op) => op.dims(),
+            Format::LieBracket(n) => {
+                let d = n * (n - 1) / 2;
+                [d, d, d]
+            }
         }
     }
 
@@ -290,6 +601,8 @@ impl Format {
             Format::Octonion => 64,
             Format::UpperTri(n) => n * (n + 1) * (n + 2) / 6,
             Format::Struct(op, n) => op.entries(n).len(),
+            Format::Rect(op) => op.entries().len(),
+            Format::LieBracket(n) => n * (n - 1) * (n - 2),
         }
     }
 
@@ -312,6 +625,16 @@ impl Format {
                 (i == i2 && j == j2 && k == k2) as i32
             }
             Format::Struct(op, n) => op.entry(n, a, b, c),
+            Format::Rect(op) => op.entry(a, b, c),
+            Format::LieBracket(n) => {
+                let mut tot = 0;
+                for (ea, eb, ec, sg) in lie_entries(n) {
+                    if ea == a && eb == b && ec == c {
+                        tot += sg;
+                    }
+                }
+                tot
+            }
         }
     }
 }
@@ -323,6 +646,16 @@ impl fmt::Display for Format {
             Format::Octonion => write!(f, "oct"),
             Format::UpperTri(n) => write!(f, "uu{n}"),
             Format::Struct(op, n) => write!(f, "{}{n}", op.name()),
+            Format::Rect(op) => match op {
+                RectOp::UG { m, p } => write!(f, "ug{m}x{p}"),
+                RectOp::UGL { m, p1 } => write!(f, "ugl{m}x{p1}"),
+                RectOp::GGL { m, k, p1 } => write!(f, "ggl{m}x{k}x{p1}"),
+                RectOp::UGX { kind, m, p1 } => write!(f, "ug{}{m}x{p1}", kind.to_char()),
+                RectOp::GGX { kind, m, k, p1 } => write!(f, "gg{}{m}x{k}x{p1}", kind.to_char()),
+                RectOp::PairT { m, p } => write!(f, "pair{m}x{p}"),
+                RectOp::Panel { kind, n, p } => write!(f, "{}g{n}x{p}", kind.to_char()),
+            },
+            Format::LieBracket(n) => write!(f, "lie{n}"),
         }
     }
 }
@@ -478,6 +811,36 @@ impl Scheme {
                     }
                 }
             }
+            Format::Rect(op) => {
+                for (a, b, c, sg) in op.entries() {
+                    if ring.is_signed() {
+                        if sg > 0 {
+                            terms.push([1u64 << a, 1u64 << b, 1u64 << c]);
+                            neg.push([0, 0, 0]);
+                        } else {
+                            terms.push([1u64 << a, 1u64 << b, 0]);
+                            neg.push([0, 0, 1u64 << c]);
+                        }
+                    } else {
+                        terms.push([1u64 << a, 1u64 << b, 1u64 << c]);
+                    }
+                }
+            }
+            Format::LieBracket(n) => {
+                for (a, b, c, sg) in lie_entries(n) {
+                    if ring.is_signed() {
+                        if sg > 0 {
+                            terms.push([1u64 << a, 1u64 << b, 1u64 << c]);
+                            neg.push([0, 0, 0]);
+                        } else {
+                            terms.push([1u64 << a, 1u64 << b, 0]);
+                            neg.push([0, 0, 1u64 << c]);
+                        }
+                    } else {
+                        terms.push([1u64 << a, 1u64 << b, 1u64 << c]);
+                    }
+                }
+            }
         }
         Scheme { fmt, ring, terms, neg }
     }
@@ -530,6 +893,16 @@ impl Scheme {
                     t[ia * db + ib] ^= 1u64 << ic;
                 }
             }
+            Format::Rect(op) => {
+                for (ia, ib, ic, _) in op.entries() {
+                    t[ia * db + ib] ^= 1u64 << ic;
+                }
+            }
+            Format::LieBracket(n) => {
+                for (ia, ib, ic, _) in lie_entries(n) {
+                    t[ia * db + ib] ^= 1u64 << ic;
+                }
+            }
         }
         t.iter().map(|x| x.count_ones() as usize).sum()
     }
@@ -579,6 +952,16 @@ impl Scheme {
             }
             Format::Struct(op, n) => {
                 for (ia, ib, ic, sg) in op.entries(n) {
+                    t[(ia * db + ib) * dc + ic] -= sg;
+                }
+            }
+            Format::Rect(op) => {
+                for (ia, ib, ic, sg) in op.entries() {
+                    t[(ia * db + ib) * dc + ic] -= sg;
+                }
+            }
+            Format::LieBracket(n) => {
+                for (ia, ib, ic, sg) in lie_entries(n) {
                     t[(ia * db + ib) * dc + ic] -= sg;
                 }
             }
@@ -920,6 +1303,48 @@ mod tests {
                         }
                     }
                 }
+            }
+        }
+    }
+
+    #[test]
+    fn rect_ugx_ggx_formats() {
+        let cases: &[(&str, [usize; 3])] = &[
+            ("ugs3x4", [6, 18, 21]),
+            ("ugw3x4", [6, 18, 21]),
+            ("ugk3x4", [6, 15, 21]),
+            ("ggs3x4x3", [12, 22, 21]),
+            ("ggw3x4x3", [12, 22, 21]),
+            ("ggk3x4x3", [12, 18, 21]),
+            ("ugs4x4", [10, 26, 32]),
+            ("ugw4x4", [10, 26, 32]),
+            ("ugk4x4", [10, 22, 32]),
+            ("ggs4x4x4", [16, 26, 32]),
+            ("ggw4x4x4", [16, 26, 32]),
+            ("ggk4x4x4", [16, 22, 32]),
+        ];
+        for &(name, dims) in cases {
+            let f = Format::parse(name).unwrap();
+            assert_eq!(f.dims(), dims, "{name}");
+            assert_eq!(f.to_string(), name);
+            assert_eq!(Format::parse(&f.to_string()).unwrap(), f);
+            for &ring in &[Ring::F2, Ring::ZT, Ring::F3] {
+                let s = Scheme::naive_in(f, ring);
+                s.verify().unwrap_or_else(|e| panic!("{name} {ring:?}: {e}"));
+                assert_eq!(Scheme::parse(&s.to_text(name, "test")).unwrap(), s);
+            }
+        }
+        // Over F2, ugs/ugw and ggs/ggw have identical tensors.
+        for (a, b) in [("ugs4x4", "ugw4x4"), ("ggs4x4x4", "ggw4x4x4")] {
+            let mut s = Scheme::naive_in(Format::parse(a).unwrap(), Ring::F2);
+            s.fmt = Format::parse(b).unwrap();
+            s.verify().unwrap();
+        }
+        for n in 2..=8 {
+            for idx in 0..(n * (n - 1) / 2) {
+                let (i, j) = skew_pair(n, idx);
+                assert_eq!(Kind::K.pol(n, i, j), Some((idx, 1)));
+                assert_eq!(Kind::K.pol(n, j, i), Some((idx, -1)));
             }
         }
     }

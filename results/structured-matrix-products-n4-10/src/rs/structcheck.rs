@@ -153,6 +153,20 @@ fn build(op: &str, n: usize) -> Result<Tensor, String> {
                 }
             }
         }
+        "lie" => {
+            for i in 0..n {
+                for k in (i + 1)..n {
+                    let (c, _) = pol(b'k', n, i, k).unwrap();
+                    for j in 0..n {
+                        if j == i || j == k { continue; }
+                        let (a1, sa1) = pol(b'k', n, i, j).unwrap();
+                        let (b1, sb1) = pol(b'k', n, j, k).unwrap();
+                        *t.entry((a1, b1, c)).or_default() += sa1 * sb1;
+                        *t.entry((b1, a1, c)).or_default() -= sa1 * sb1;
+                    }
+                }
+            }
+        }
         s if s.len() == 2 && s.bytes().all(|b| matches!(b, b'g' | b'u' | b'l' | b's' | b'k' | b'w')) => {
             let (ka, kb) = (s.as_bytes()[0], s.as_bytes()[1]);
             for i in 0..n {
@@ -517,6 +531,9 @@ fn mode_dims(op: &str, n: usize) -> [usize; 3] {
         [8, 8, 8]
     } else if op == "uu" {
         [s, s, s]
+    } else if op == "lie" {
+        let dk = n * n.saturating_sub(1) / 2;
+        [dk, dk, dk]
     } else if b.len() == 2 && b[1] == b't' {
         let d = kind_dim(b[0], n);
         [d, d, s]
@@ -1525,41 +1542,61 @@ pub fn border_main(args: &[String]) -> i32 {
     }
 }
 
-/// `fmm block8-wide (ug|gt|ul) (q|f2|f3) SUB4.txt [UL4.txt]`: 2x(4x4) block construction using
-/// exact 4x4 Strassen (49 Z_T) plus 4x4 structured sub-schemes (`ug4=34`, `gt4=34`, `ul4=25`).
+/// `fmm block8-wide [--g4 G4.txt] (ug|gt|ul) (q|f2|f3) SUB4.txt [UL4.txt]`: 2x(4x4) block
+/// construction using either exact 4x4 Strassen (49 Z_T) or a supplied `<4,4,4>` scheme `--g4`
+/// (e.g. Dumas-Pernet-Sedoglavic 48 over Z[1/2]) plus 4x4 structured sub-schemes.
 pub fn block8_wide_main(args: &[String]) -> i32 {
-    if args.len() < 3 || args.len() > 4 {
-        eprintln!("usage: fmm block8-wide (ug|gt|ul) (q|f2|f3) SUB4.txt [UL4.txt]");
+    let mut g4_p: Option<&str> = None;
+    let mut pos: Vec<&str> = Vec::new();
+    let mut i = 0;
+    while i < args.len() {
+        if args[i] == "--g4" && i + 1 < args.len() {
+            g4_p = Some(args[i + 1].as_str());
+            i += 2;
+        } else {
+            pos.push(args[i].as_str());
+            i += 1;
+        }
+    }
+    if pos.len() < 3 || pos.len() > 4 {
+        eprintln!("usage: fmm block8-wide [--g4 G4.txt] (ug|gt|ul) (q|f2|f3) SUB4.txt [UL4.txt]");
         return 2;
     }
-    let (op, mode, sub_p) = (args[0].as_str(), args[1].as_str(), args[2].as_str());
-    let ul4_p = args.get(3);
+    let (op, mode, sub_p) = (pos[0], pos[1], pos[2]);
+    let ul4_p = pos.get(3).copied();
     let run = || -> Result<String, String> {
         let m = 4usize;
         let n = 8usize;
-        // Exact 2x2 Strassen (7 terms), row-major [00, 01, 10, 11], then Kronecker product -> 4x4 (49 terms).
-        let s2: [([i128; 4], [i128; 4], [i128; 4]); 7] = [
-            ([1, 0, 0, 1], [1, 0, 0, 1], [1, 0, 0, 1]),
-            ([0, 0, 1, 1], [1, 0, 0, 0], [0, 0, 1, -1]),
-            ([1, 0, 0, 0], [0, 1, 0, -1], [0, 1, 0, 1]),
-            ([0, 0, 0, 1], [-1, 0, 1, 0], [1, 0, 1, 0]),
-            ([1, 1, 0, 0], [0, 0, 0, 1], [-1, 1, 0, 0]),
-            ([-1, 0, 1, 0], [1, 1, 0, 0], [0, 0, 0, 1]),
-            ([0, 1, 0, -1], [0, 0, 1, 1], [1, 0, 0, 0]),
-        ];
-        let mut s4: Vec<[Vec<Q>; 3]> = Vec::with_capacity(49);
-        for (a1, b1, c1) in &s2 {
-            for (a2, b2, c2) in &s2 {
-                let (mut va, mut vb, mut vc) = (vec![Q::ZERO; 16], vec![Q::ZERO; 16], vec![Q::ZERO; 16]);
-                for r1 in 0..2 { for c_1 in 0..2 { for r2 in 0..2 { for c_2 in 0..2 {
-                    let idx = (r1 * 2 + r2) * 4 + (c_1 * 2 + c_2);
-                    va[idx] = Q::new(a1[r1 * 2 + c_1] * a2[r2 * 2 + c_2], 1);
-                    vb[idx] = Q::new(b1[r1 * 2 + c_1] * b2[r2 * 2 + c_2], 1);
-                    vc[idx] = Q::new(c1[r1 * 2 + c_1] * c2[r2 * 2 + c_2], 1);
-                }}}}
-                s4.push([va, vb, vc]);
+        let s4: Vec<[Vec<Q>; 3]> = if let Some(p) = g4_p {
+            let loaded = load_terms("gg", m, &std::fs::read_to_string(p).map_err(|e| format!("{p}: {e}"))?)?;
+            verify_exact_q("gg", m, &loaded)?;
+            loaded
+        } else {
+            // Exact 2x2 Strassen (7 terms), row-major [00, 01, 10, 11], then Kronecker product -> 4x4 (49 terms).
+            let s2: [([i128; 4], [i128; 4], [i128; 4]); 7] = [
+                ([1, 0, 0, 1], [1, 0, 0, 1], [1, 0, 0, 1]),
+                ([0, 0, 1, 1], [1, 0, 0, 0], [0, 0, 1, -1]),
+                ([1, 0, 0, 0], [0, 1, 0, -1], [0, 1, 0, 1]),
+                ([0, 0, 0, 1], [-1, 0, 1, 0], [1, 0, 1, 0]),
+                ([1, 1, 0, 0], [0, 0, 0, 1], [-1, 1, 0, 0]),
+                ([-1, 0, 1, 0], [1, 1, 0, 0], [0, 0, 0, 1]),
+                ([0, 1, 0, -1], [0, 0, 1, 1], [1, 0, 0, 0]),
+            ];
+            let mut v: Vec<[Vec<Q>; 3]> = Vec::with_capacity(49);
+            for (a1, b1, c1) in &s2 {
+                for (a2, b2, c2) in &s2 {
+                    let (mut va, mut vb, mut vc) = (vec![Q::ZERO; 16], vec![Q::ZERO; 16], vec![Q::ZERO; 16]);
+                    for r1 in 0..2 { for c_1 in 0..2 { for r2 in 0..2 { for c_2 in 0..2 {
+                        let idx = (r1 * 2 + r2) * 4 + (c_1 * 2 + c_2);
+                        va[idx] = Q::new(a1[r1 * 2 + c_1] * a2[r2 * 2 + c_2], 1);
+                        vb[idx] = Q::new(b1[r1 * 2 + c_1] * b2[r2 * 2 + c_2], 1);
+                        vc[idx] = Q::new(c1[r1 * 2 + c_1] * c2[r2 * 2 + c_2], 1);
+                    }}}}
+                    v.push([va, vb, vc]);
+                }
             }
-        }
+            v
+        };
         let dims = mode_dims(op, n);
         let u_pair = |idx: usize| fmm::scheme::ut_pair(m, idx);
         let l_pair = |idx: usize| { let (r, c) = fmm::scheme::ut_pair(m, idx); (c, r) };
@@ -1741,7 +1778,9 @@ pub fn block8_wide_main(args: &[String]) -> i32 {
             s.verify()?;
             return Ok(s.to_text(&format!("{op}8_block_r{}", s.rank()), "fmm block8-wide"));
         }
-        let mut s = format!("# name={op}8_r{}_z\n# rank={}\n# field=Q\n# source=fmm block8-wide (2x(4x4) + Strassen 49)\nshape={op}8\n", out.len(), out.len());
+        let g4_tag = if g4_p.is_some() { format!("g4 r{}", s4.len()) } else { "Strassen 49".to_string() };
+        let ring_tag = if g4_p.is_some() { "q" } else { "z" };
+        let mut s = format!("# name={op}8_r{}_{ring_tag}\n# rank={}\n# field=Q\n# source=fmm block8-wide (2x(4x4) + {g4_tag})\nshape={op}8\n", out.len(), out.len());
         let fmt_vec = |v: &Vec<Q>| -> String {
             v.iter().map(|q| if q.d == 1 { format!("{}", q.n) } else { format!("{}/{}", q.n, q.d) }).collect::<Vec<_>>().join(",")
         };
@@ -1753,6 +1792,1386 @@ pub fn block8_wide_main(args: &[String]) -> i32 {
     match run() {
         Ok(s) => { print!("{s}"); 0 }
         Err(e) => { eprintln!("block8-wide: {e}"); 2 }
+    }
+}
+
+/// `fmm st-tower N`: explicit closed-form rank C(N+2, 3) = N^2 + C(N, 3) bilinear algorithm for
+/// symmetric matrix multiplication (upper triangle, `st_N`) over Z[1/2] (denominators <= 2) for any N >= 1.
+///
+/// Proof summary:
+///   1. Subtract the C(N, 3) rank-1 triple terms for 0 <= i < j < k < N:
+///        T_{i,j,k} = (A_{i,k} + (-1)^{k-j-1} A_{i,j}) (B_{j,k} - B_{i,k})
+///                    * (C_{i,j} + (-1)^{k-j-1} C_{i,k} + (-1)^{k-j} C_{j,k}).
+///      Every 3-distinct-index monomial A_{p,r} B_{q,r} cancels, leaving a direct sum of N independent
+///      row-r bilinear systems on x_t = A_{r,t}, y_t = B_{r,t}.
+///   2. Let L be the N x N lower-triangular matrix L_{k,k} = 1, L_{k,t} = 2 (t < k), whose inverse has
+///      (L^{-1})_{t,t} = 1, (L^{-1})_{t,k} = 2 (-1)^{t-k} (t > k). Setting u_k = row k of L and
+///      v_k = row k of L^{-T}, we have sum_k u_k v_k^T = I_N and the half-step tail
+///        T_s = (1/2) u_s v_s^T + sum_{k > s} u_k v_k^T
+///      satisfies (T_s)_{a,b} = 0 for all a < s < b, giving an exact rank-N decomposition for every row r.
+fn st_tower_terms(n: usize) -> Vec<[Vec<Q>; 3]> {
+    let d = n * (n + 1) / 2;
+    let sym = |i: usize, j: usize| sym_idx(n, i, j);
+    let sign = |e: usize| -> i128 { if e % 2 == 0 { 1 } else { -1 } };
+    let q_int = |v: i128| Q::new(v, 1);
+    let q_half = |num: i128| Q::new(num, 2);
+
+    let mut terms: Vec<[Vec<Q>; 3]> =
+        Vec::with_capacity(n * n + n * n.saturating_sub(1) * n.saturating_sub(2) / 6);
+
+    // 1. N^2 row-staircase terms P_{r,k} (0 <= r, k < N)
+    for r in 0..n {
+        for k in 0..n {
+            let mut a = vec![Q::ZERO; d];
+            let mut b = vec![Q::ZERO; d];
+            let mut c = vec![Q::ZERO; d];
+            for t in 0..k {
+                a[sym(r, t)] = q_int(2);
+            }
+            a[sym(r, k)] = q_int(1);
+            b[sym(r, k)] = q_int(1);
+            for t in (k + 1)..n {
+                b[sym(r, t)] = q_int(2 * sign(t - k));
+            }
+            if k == r {
+                c[sym(r, r)] = q_int(1);
+            } else if k > r {
+                for s in r..k {
+                    c[sym(r, s)] = q_int(1);
+                }
+                c[sym(r, k)] = q_half(1);
+            } else {
+                c[sym(k, r)] = q_half(sign(r - k));
+                for s in (k + 1)..=r {
+                    c[sym(s, r)] = q_int(sign(r - s));
+                }
+            }
+            terms.push([a, b, c]);
+        }
+    }
+
+    // 2. C(N, 3) triple terms T_{i,j,k} (0 <= i < j < k < N)
+    for i in 0..n {
+        for j in (i + 1)..n {
+            for k in (j + 1)..n {
+                let mut a = vec![Q::ZERO; d];
+                let mut b = vec![Q::ZERO; d];
+                let mut c = vec![Q::ZERO; d];
+                let s1 = sign(k - j - 1);
+                let s2 = sign(k - j);
+                a[sym(i, k)] = q_int(1);
+                a[sym(i, j)] = q_int(s1);
+                b[sym(j, k)] = q_int(1);
+                b[sym(i, k)] = q_int(-1);
+                c[sym(i, j)] = q_int(1);
+                c[sym(i, k)] = q_int(s1);
+                c[sym(j, k)] = q_int(s2);
+                terms.push([a, b, c]);
+            }
+        }
+    }
+    terms
+}
+
+fn verify_exact_q(op: &str, n: usize, terms: &[[Vec<Q>; 3]]) -> Result<(), String> {
+    let want = build(op, n)?;
+    let mut got: HashMap<(usize, usize, usize), Q> = HashMap::new();
+    for [a, b, c] in terms {
+        let ia: Vec<(usize, Q)> = a.iter().enumerate().filter(|(_, q)| q.n != 0).map(|(i, &q)| (i, q)).collect();
+        let ib: Vec<(usize, Q)> = b.iter().enumerate().filter(|(_, q)| q.n != 0).map(|(i, &q)| (i, q)).collect();
+        let ic: Vec<(usize, Q)> = c.iter().enumerate().filter(|(_, q)| q.n != 0).map(|(i, &q)| (i, q)).collect();
+        for &(x, vx) in &ia {
+            for &(y, vy) in &ib {
+                let xy = vx * vy;
+                for &(z, vz) in &ic {
+                    let e = got.entry((x, y, z)).or_insert(Q::ZERO);
+                    *e = *e + xy * vz;
+                }
+            }
+        }
+    }
+    got.retain(|_, v| v.n != 0);
+    if got != want {
+        return Err(format!("{op}{n} exact Q verification failed!"));
+    }
+    Ok(())
+}
+
+pub fn st_tower_main(args: &[String]) -> i32 {
+    let [n_str] = args else {
+        eprintln!("usage: fmm st-tower N");
+        return 2;
+    };
+    let run = || -> Result<String, String> {
+        let n: usize = n_str.parse().map_err(|_| format!("invalid N: {n_str:?}"))?;
+        if n < 1 {
+            return Err("N must be >= 1".into());
+        }
+        let terms = st_tower_terms(n);
+        verify_exact_q("st", n, &terms)?;
+        let mut s = format!(
+            "# name=st{n}_r{}_q\n# rank={}\n# field=Q\n# ring=Z[1/2]\n# source=fmm st-tower {n} (closed-form C(n+2,3) = n^2 + C(n,3) over Z[1/2], den<=2)\nshape=st{n}\n",
+            terms.len(),
+            terms.len()
+        );
+        let fmt_vec = |v: &Vec<Q>| -> String {
+            v.iter().map(|q| if q.d == 1 { format!("{}", q.n) } else { format!("{}/{}", q.n, q.d) }).collect::<Vec<_>>().join(",")
+        };
+        for (idx, [a, b, c]) in terms.iter().enumerate() {
+            s.push_str(&format!("{idx}: {} | {} | {}\n", fmt_vec(a), fmt_vec(b), fmt_vec(c)));
+        }
+        Ok(s)
+    };
+    match run() {
+        Ok(s) => { print!("{s}"); 0 }
+        Err(e) => { eprintln!("st-tower: {e}"); 2 }
+    }
+}
+
+/// `fmm ss-tower N`: explicit closed-form rank 2*C(N+2, 3) - N bilinear algorithm for full symmetric
+/// matrix multiplication `ss_N` (A*B, A and B symmetric, all N^2 outputs) over Z[1/2] (den <= 2).
+/// Combines `st-tower(A, B)` for upper triangle + diagonal (C(N+2,3) terms) with `st-tower(B, A)`
+/// for strict lower triangle (dropping the N pure-diagonal P_{r,r} terms).
+pub fn ss_tower_main(args: &[String]) -> i32 {
+    let [n_str] = args else {
+        eprintln!("usage: fmm ss-tower N");
+        return 2;
+    };
+    let run = || -> Result<String, String> {
+        let n: usize = n_str.parse().map_err(|_| format!("invalid N: {n_str:?}"))?;
+        if n < 1 {
+            return Err("N must be >= 1".into());
+        }
+        let st = st_tower_terms(n);
+        let mut terms: Vec<[Vec<Q>; 3]> = Vec::with_capacity(2 * st.len() - n);
+
+        // Upper triangle + diagonal: st_tower(A, B) into C[i*n + j] for i <= j
+        for [a, b, c_sym] in &st {
+            let mut c = vec![Q::ZERO; n * n];
+            let mut p = 0;
+            for i in 0..n {
+                for j in i..n {
+                    c[i * n + j] = c_sym[p];
+                    p += 1;
+                }
+            }
+            terms.push([a.clone(), b.clone(), c]);
+        }
+
+        // Strict lower triangle: st_tower(B, A) into C[j*n + i] for i < j (skipping pure-diagonal terms)
+        for [a, b, c_sym] in &st {
+            let mut c = vec![Q::ZERO; n * n];
+            let mut p = 0;
+            let mut alive = false;
+            for i in 0..n {
+                for j in i..n {
+                    if i < j && c_sym[p].n != 0 {
+                        c[j * n + i] = c_sym[p];
+                        alive = true;
+                    }
+                    p += 1;
+                }
+            }
+            if alive {
+                terms.push([b.clone(), a.clone(), c]);
+            }
+        }
+
+        verify_exact_q("ss", n, &terms)?;
+        let mut s = format!(
+            "# name=ss{n}_r{}_q\n# rank={}\n# field=Q\n# ring=Z[1/2]\n# source=fmm ss-tower {n} (closed-form 2*C(n+2,3)-n over Z[1/2], den<=2)\nshape=ss{n}\n",
+            terms.len(),
+            terms.len()
+        );
+        let fmt_vec = |v: &Vec<Q>| -> String {
+            v.iter().map(|q| if q.d == 1 { format!("{}", q.n) } else { format!("{}/{}", q.n, q.d) }).collect::<Vec<_>>().join(",")
+        };
+        for (idx, [a, b, c]) in terms.iter().enumerate() {
+            s.push_str(&format!("{idx}: {} | {} | {}\n", fmt_vec(a), fmt_vec(b), fmt_vec(c)));
+        }
+        Ok(s)
+    };
+    match run() {
+        Ok(s) => { print!("{s}"); 0 }
+        Err(e) => { eprintln!("ss-tower: {e}"); 2 }
+    }
+}
+
+fn format_assembled_scheme(op: &str, n: usize, terms: &[[Vec<Q>; 3]], source: &str) -> String {
+    let all_zt = terms.iter().all(|t| t.iter().all(|v| v.iter().all(|q| q.d == 1 && q.n.abs() <= 1)));
+    let max_den = terms.iter().flat_map(|t| t.iter().flat_map(|v| v.iter().map(|q| q.d))).max().unwrap_or(1);
+    let pow2 = max_den > 0 && (max_den & (max_den - 1)) == 0;
+    if all_zt {
+        let mut s = format!(
+            "# name={op}{n}_r{}_zt\n# rank={}\n# field=ZT\n# ring=ZT\n# source={source}\nshape={op}{n}\n",
+            terms.len(),
+            terms.len()
+        );
+        let fmt_zt = |v: &Vec<Q>| -> String {
+            v.iter().map(|q| if q.n > 0 { '+' } else if q.n < 0 { '-' } else { '0' }).collect()
+        };
+        for (idx, [a, b, c]) in terms.iter().enumerate() {
+            s.push_str(&format!("{idx}: {} {} {}\n", fmt_zt(a), fmt_zt(b), fmt_zt(c)));
+        }
+        s
+    } else {
+        let ring = if max_den == 1 { "Z" } else if pow2 { "Z[1/2]" } else { "Q" };
+        let tag = if max_den == 1 { "z" } else { "q" };
+        let mut s = format!(
+            "# name={op}{n}_r{}_{tag}\n# rank={}\n# field=Q\n# ring={ring}\n# source={source}\nshape={op}{n}\n",
+            terms.len(),
+            terms.len()
+        );
+        let fmt_q = |v: &Vec<Q>| -> String {
+            v.iter().map(|q| if q.d == 1 { format!("{}", q.n) } else { format!("{}/{}", q.n, q.d) }).collect::<Vec<_>>().join(",")
+        };
+        for (idx, [a, b, c]) in terms.iter().enumerate() {
+            s.push_str(&format!("{idx}: {} | {} | {}\n", fmt_q(a), fmt_q(b), fmt_q(c)));
+        }
+        s
+    }
+}
+
+/// `fmm assemble OP N SPLIT FILE...`:
+///   - `ug|gt N M UG_TOP G_MID UG_BOT` (N = M + K): assembles `ugN` (or `gtN` via mode 0<->2 swap)
+///     from `ug<M>x<N>`, `<M,K,N>`, and `ug<K>x<N>`.
+///   - `ul N M UL_TOP GGL_MID UGL_BOT` (N = M + K): assembles `ulN` from `ul<M>`, `ggl<M>x<K>x<M>`, `ugl<K>x<M>`.
+///   - `us|uw|uk N M UGX_TOP GGX_MID UGX_BOT` (N = M + K): assembles `usN`/`uwN`/`ukN`
+///     from `ug<x><M>x<K>`, `gg<x><M>x<K>x<M>`, `ug<x><K>x<M>`.
+///   - `uu|ut N M UU_TOP UG_TOP UG_BOT_T UU_BOT` (N = M + K): assembles `uuN` (or `utN` via mode 0<->2 swap)
+///     from `uu<M>`, `ug<M>x<K>`, `ug<K>x<M>`, `uu<K>`.
+pub fn assemble_main(args: &[String]) -> i32 {
+    let run = || -> Result<String, String> {
+        if args.len() < 6 {
+            return Err("usage: fmm assemble (ug|gt|ul|us|uw|uk|uu|ut) N SPLIT FILES...".into());
+        }
+        let op = args[0].as_str();
+        let n: usize = args[1].parse().map_err(|_| format!("invalid N: {}", args[1]))?;
+        let m: usize = args[2].parse().map_err(|_| format!("invalid SPLIT: {}", args[2]))?;
+        if m == 0 || m >= n {
+            return Err(format!("SPLIT={m} must satisfy 0 < SPLIT < N={n}"));
+        }
+        let k = n - m;
+        let load = |p: &str| -> Result<Vec<[Vec<Q>; 3]>, String> {
+            let txt = std::fs::read_to_string(p).map_err(|e| format!("{p}: {e}"))?;
+            parse_fmm(&txt)
+        };
+        let ut_i = |sz: usize, r: usize, c: usize| -> usize { fmm::scheme::ut_idx(sz, r, c) };
+        let ut_p = |sz: usize, idx: usize| -> (usize, usize) { fmm::scheme::ut_pair(sz, idx) };
+        let mut terms: Vec<[Vec<Q>; 3]> = Vec::new();
+        let push_mapped_signed = |out: &mut Vec<[Vec<Q>; 3]>,
+                                  src: &[[Vec<Q>; 3]],
+                                  dims: [usize; 3],
+                                  swap_ab: bool,
+                                  fa: &dyn Fn(usize) -> (usize, i128),
+                                  fb: &dyn Fn(usize) -> (usize, i128),
+                                  fc: &dyn Fn(usize) -> (usize, i128)| {
+            for t in src {
+                let mut a = vec![Q::ZERO; dims[0]];
+                let mut b = vec![Q::ZERO; dims[1]];
+                let mut c = vec![Q::ZERO; dims[2]];
+                let (sa, sb) = if swap_ab { (&t[1], &t[0]) } else { (&t[0], &t[1]) };
+                for (i, &q) in sa.iter().enumerate() {
+                    if q.n != 0 { let (dst, sg) = fa(i); a[dst] = a[dst] + Q::new(q.n * sg, q.d); }
+                }
+                for (i, &q) in sb.iter().enumerate() {
+                    if q.n != 0 { let (dst, sg) = fb(i); b[dst] = b[dst] + Q::new(q.n * sg, q.d); }
+                }
+                for (i, &q) in t[2].iter().enumerate() {
+                    if q.n != 0 { let (dst, sg) = fc(i); c[dst] = c[dst] + Q::new(q.n * sg, q.d); }
+                }
+                out.push([a, b, c]);
+            }
+        };
+        let push_mapped = |out: &mut Vec<[Vec<Q>; 3]>,
+                           src: &[[Vec<Q>; 3]],
+                           dims: [usize; 3],
+                           swap_ab: bool,
+                           fa: &dyn Fn(usize) -> usize,
+                           fb: &dyn Fn(usize) -> usize,
+                           fc: &dyn Fn(usize) -> usize| {
+            push_mapped_signed(out, src, dims, swap_ab, &|i| (fa(i), 1), &|i| (fb(i), 1), &|i| (fc(i), 1));
+        };
+
+        let check_op = match op {
+            "ug" | "gt" => {
+                if args.len() != 6 {
+                    return Err("usage: fmm assemble ug|gt N M UG_TOP G_MID UG_BOT".into());
+                }
+                let dims = [n * (n + 1) / 2, n * n, n * n];
+                let ug_top = load(&args[3])?;
+                let g_mid = load(&args[4])?;
+                let ug_bot = load(&args[5])?;
+                push_mapped(&mut terms, &ug_top, dims, false,
+                    &|i| { let (r, c) = ut_p(m, i); ut_i(n, r, c) },
+                    &|i| i,
+                    &|i| i);
+                push_mapped(&mut terms, &g_mid, dims, false,
+                    &|i| ut_i(n, i / k, m + (i % k)),
+                    &|i| (m + i / n) * n + (i % n),
+                    &|i| i);
+                push_mapped(&mut terms, &ug_bot, dims, false,
+                    &|i| { let (r, c) = ut_p(k, i); ut_i(n, m + r, m + c) },
+                    &|i| (m + i / n) * n + (i % n),
+                    &|i| (m + i / n) * n + (i % n));
+                if op == "gt" {
+                    for t in &mut terms { t.swap(0, 2); }
+                    "gt"
+                } else {
+                    "ug"
+                }
+            }
+            "ul" => {
+                if args.len() != 6 {
+                    return Err("usage: fmm assemble ul N M UL_TOP GGL_MID UGL_BOT".into());
+                }
+                let dims = [n * (n + 1) / 2, n * (n + 1) / 2, n * n];
+                let ul_top = load(&args[3])?;
+                let ggl_mid = load(&args[4])?;
+                let ugl_bot = load(&args[5])?;
+                let map_b_gl = |i: usize| -> usize {
+                    if i < k * m {
+                        let (j, col) = (i / m, i % m);
+                        ut_i(n, col, m + j)
+                    } else {
+                        let (col, j) = ut_p(k, i - k * m);
+                        ut_i(n, m + col, m + j)
+                    }
+                };
+                push_mapped(&mut terms, &ul_top, dims, false,
+                    &|i| { let (r, c) = ut_p(m, i); ut_i(n, r, c) },
+                    &|i| { let (col, row) = ut_p(m, i); ut_i(n, col, row) },
+                    &|i| (i / m) * n + (i % m));
+                push_mapped(&mut terms, &ggl_mid, dims, false,
+                    &|i| ut_i(n, i / k, m + (i % k)),
+                    &map_b_gl,
+                    &|i| i);
+                push_mapped(&mut terms, &ugl_bot, dims, false,
+                    &|i| { let (r, c) = ut_p(k, i); ut_i(n, m + r, m + c) },
+                    &map_b_gl,
+                    &|i| (m + i / n) * n + (i % n));
+                "ul"
+            }
+            "us" | "uw" | "uk" => {
+                if args.len() != 6 {
+                    return Err("usage: fmm assemble (us|uw|uk) N M UGX_TOP GGX_MID UGX_BOT".into());
+                }
+                let xk = match op {
+                    "us" => fmm::scheme::Kind::S,
+                    "uw" => fmm::scheme::Kind::W,
+                    _ => fmm::scheme::Kind::K,
+                };
+                let dims = [n * (n + 1) / 2, xk.params(n), n * n];
+                let ugx_top = load(&args[3])?;
+                let ggx_mid = load(&args[4])?;
+                let ugx_bot = load(&args[5])?;
+                let x_pair = |sz: usize, idx: usize| -> (usize, usize) {
+                    if xk == fmm::scheme::Kind::K {
+                        fmm::scheme::skew_pair(sz, idx)
+                    } else {
+                        ut_p(sz, idx)
+                    }
+                };
+                let pol_n = |r: usize, c: usize| -> (usize, i128) {
+                    let (idx, sg) = xk.pol(n, r, c).unwrap();
+                    (idx, sg as i128)
+                };
+                let map_b_top = |i: usize| -> (usize, i128) {
+                    if i < m * k {
+                        pol_n(i / k, m + (i % k))
+                    } else {
+                        let (r, c) = x_pair(m, i - m * k);
+                        pol_n(r, c)
+                    }
+                };
+                let map_b_bot = |i: usize| -> (usize, i128) {
+                    if i < k * m {
+                        pol_n(m + (i / m), i % m)
+                    } else {
+                        let (r, c) = x_pair(k, i - k * m);
+                        pol_n(m + r, m + c)
+                    }
+                };
+                push_mapped_signed(&mut terms, &ugx_top, dims, false,
+                    &|i| { let (r, c) = ut_p(m, i); (ut_i(n, r, c), 1) },
+                    &map_b_top,
+                    &|i| {
+                        let (row, col) = (i / n, i % n);
+                        let dst_c = if col < k { m + col } else { col - k };
+                        (row * n + dst_c, 1)
+                    });
+                push_mapped_signed(&mut terms, &ggx_mid, dims, false,
+                    &|i| (ut_i(n, i / k, m + (i % k)), 1),
+                    &map_b_bot,
+                    &|i| (i, 1));
+                push_mapped_signed(&mut terms, &ugx_bot, dims, false,
+                    &|i| { let (r, c) = ut_p(k, i); (ut_i(n, m + r, m + c), 1) },
+                    &map_b_bot,
+                    &|i| (m * n + i, 1));
+                op
+            }
+            "uu" | "ut" => {
+                if args.len() != 7 {
+                    return Err("usage: fmm assemble uu|ut N M UU_TOP UG_TOP UG_BOT_T UU_BOT".into());
+                }
+                let d = n * (n + 1) / 2;
+                let dims = [d, d, d];
+                let uu_top = load(&args[3])?;
+                let ug_top = load(&args[4])?;
+                let ug_bot_t = load(&args[5])?;
+                let uu_bot = load(&args[6])?;
+                push_mapped(&mut terms, &uu_top, dims, false,
+                    &|i| { let (r, c) = ut_p(m, i); ut_i(n, r, c) },
+                    &|i| { let (r, c) = ut_p(m, i); ut_i(n, r, c) },
+                    &|i| { let (r, c) = ut_p(m, i); ut_i(n, r, c) });
+                push_mapped(&mut terms, &ug_top, dims, false,
+                    &|i| { let (r, c) = ut_p(m, i); ut_i(n, r, c) },
+                    &|i| ut_i(n, i / k, m + (i % k)),
+                    &|i| ut_i(n, i / k, m + (i % k)));
+                push_mapped(&mut terms, &ug_bot_t, dims, true,
+                    &|i| ut_i(n, i % m, m + (k - 1 - i / m)),
+                    &|i| { let (r, c) = ut_p(k, i); ut_i(n, m + (k - 1 - c), m + (k - 1 - r)) },
+                    &|i| ut_i(n, i % m, m + (k - 1 - i / m)));
+                push_mapped(&mut terms, &uu_bot, dims, false,
+                    &|i| { let (r, c) = ut_p(k, i); ut_i(n, m + r, m + c) },
+                    &|i| { let (r, c) = ut_p(k, i); ut_i(n, m + r, m + c) },
+                    &|i| { let (r, c) = ut_p(k, i); ut_i(n, m + r, m + c) });
+                if op == "ut" {
+                    for t in &mut terms { t.swap(0, 2); }
+                    "ut"
+                } else {
+                    "uu"
+                }
+            }
+            _ => return Err(format!("unsupported assemble op {op:?}")),
+        };
+        verify_exact_q(check_op, n, &terms)?;
+        let src = format!("fmm assemble {} (exact Q/ZT verified)", args.join(" "));
+        Ok(format_assembled_scheme(check_op, n, &terms, &src))
+    };
+    match run() {
+        Ok(s) => { print!("{s}"); 0 }
+        Err(e) => { eprintln!("assemble: {e}"); 2 }
+    }
+}
+
+/// `fmm rect-seed KIND ... MODE`: builds a verified side-by-side block-sum starting scheme (`f2`, `f3`, or `zt`)
+/// for rectangular 32-bit formats (`ug<M>x<P1+P2>`, `<M,K,P1+P2>`, `ugl<M>x<P1>`, `ggl<M>x<K>x<P1>`).
+pub fn rect_seed_main(args: &[String]) -> i32 {
+    let run = || -> Result<String, String> {
+        if args.len() < 6 {
+            return Err("usage: fmm rect-seed (ug M P1 P2 F1 F2 | mm M K P1 P2 F1 F2 | ugl M P1 UG UL | ggl M K P1 G UGK) (f2|f3|zt)".into());
+        }
+        let kind = args[0].as_str();
+        let mode = args.last().unwrap().as_str();
+        let load = |p: &str| -> Result<Vec<[Vec<Q>; 3]>, String> {
+            let txt = std::fs::read_to_string(p).map_err(|e| format!("{p}: {e}"))?;
+            parse_fmm(&txt)
+        };
+        let mut terms: Vec<[Vec<Q>; 3]> = Vec::new();
+        let push_mapped = |out: &mut Vec<[Vec<Q>; 3]>,
+                           src: &[[Vec<Q>; 3]],
+                           dims: [usize; 3],
+                           swap_ab: bool,
+                           fa: &dyn Fn(usize) -> usize,
+                           fb: &dyn Fn(usize) -> usize,
+                           fc: &dyn Fn(usize) -> usize| {
+            for t in src {
+                let mut a = vec![Q::ZERO; dims[0]];
+                let mut b = vec![Q::ZERO; dims[1]];
+                let mut c = vec![Q::ZERO; dims[2]];
+                let (sa, sb) = if swap_ab { (&t[1], &t[0]) } else { (&t[0], &t[1]) };
+                for (i, &q) in sa.iter().enumerate() {
+                    if q.n != 0 { let dst = fa(i); a[dst] = a[dst] + q; }
+                }
+                for (i, &q) in sb.iter().enumerate() {
+                    if q.n != 0 { let dst = fb(i); b[dst] = b[dst] + q; }
+                }
+                for (i, &q) in t[2].iter().enumerate() {
+                    if q.n != 0 { let dst = fc(i); c[dst] = c[dst] + q; }
+                }
+                out.push([a, b, c]);
+            }
+        };
+        let fmt_str = match kind {
+            "ug" => {
+                let m: usize = args[1].parse().map_err(|_| "bad M")?;
+                let p1: usize = args[2].parse().map_err(|_| "bad P1")?;
+                let p2: usize = args[3].parse().map_err(|_| "bad P2")?;
+                let p = p1 + p2;
+                let dims = [m * (m + 1) / 2, m * p, m * p];
+                let s1 = load(&args[4])?;
+                let s2 = load(&args[5])?;
+                push_mapped(&mut terms, &s1, dims, false,
+                    &|i| i,
+                    &|i| (i / p1) * p + (i % p1),
+                    &|i| (i / p1) * p + (i % p1));
+                push_mapped(&mut terms, &s2, dims, false,
+                    &|i| i,
+                    &|i| (i / p2) * p + p1 + (i % p2),
+                    &|i| (i / p2) * p + p1 + (i % p2));
+                format!("ug{m}x{p}")
+            }
+            "mm" => {
+                let m: usize = args[1].parse().map_err(|_| "bad M")?;
+                let k: usize = args[2].parse().map_err(|_| "bad K")?;
+                let p1: usize = args[3].parse().map_err(|_| "bad P1")?;
+                let p2: usize = args[4].parse().map_err(|_| "bad P2")?;
+                let p = p1 + p2;
+                let dims = [m * k, k * p, m * p];
+                let s1 = load(&args[5])?;
+                let s2 = load(&args[6])?;
+                push_mapped(&mut terms, &s1, dims, false,
+                    &|i| i,
+                    &|i| (i / p1) * p + (i % p1),
+                    &|i| (i / p1) * p + (i % p1));
+                push_mapped(&mut terms, &s2, dims, false,
+                    &|i| i,
+                    &|i| (i / p2) * p + p1 + (i % p2),
+                    &|i| (i / p2) * p + p1 + (i % p2));
+                format!("{m}x{k}x{p}")
+            }
+            "ugl" => {
+                let m: usize = args[1].parse().map_err(|_| "bad M")?;
+                let p1: usize = args[2].parse().map_err(|_| "bad P1")?;
+                let p_tot = p1 + m;
+                let g_off = m * p1;
+                let dims = [m * (m + 1) / 2, g_off + m * (m + 1) / 2, m * p_tot];
+                let sg = load(&args[3])?;
+                let sl = load(&args[4])?;
+                push_mapped(&mut terms, &sg, dims, false,
+                    &|i| i,
+                    &|i| i,
+                    &|i| (i / p1) * p_tot + (i % p1));
+                push_mapped(&mut terms, &sl, dims, false,
+                    &|i| i,
+                    &|i| g_off + i,
+                    &|i| (i / m) * p_tot + p1 + (i % m));
+                format!("ugl{m}x{p1}")
+            }
+            "ugs" | "ugw" | "ugk" => {
+                let xk = match kind {
+                    "ugs" => fmm::scheme::Kind::S,
+                    "ugw" => fmm::scheme::Kind::W,
+                    _ => fmm::scheme::Kind::K,
+                };
+                let m: usize = args[1].parse().map_err(|_| "bad M")?;
+                let p1: usize = args[2].parse().map_err(|_| "bad P1")?;
+                let p_tot = p1 + m;
+                let g_off = m * p1;
+                let dims = [m * (m + 1) / 2, g_off + xk.params(m), m * p_tot];
+                let sg = load(&args[3])?;
+                let sx = load(&args[4])?;
+                push_mapped(&mut terms, &sg, dims, false,
+                    &|i| i,
+                    &|i| i,
+                    &|i| (i / p1) * p_tot + (i % p1));
+                push_mapped(&mut terms, &sx, dims, false,
+                    &|i| i,
+                    &|i| g_off + i,
+                    &|i| (i / m) * p_tot + p1 + (i % m));
+                format!("{kind}{m}x{p1}")
+            }
+            "ggl" => {
+                let m: usize = args[1].parse().map_err(|_| "bad M")?;
+                let k: usize = args[2].parse().map_err(|_| "bad K")?;
+                let p1: usize = args[3].parse().map_err(|_| "bad P1")?;
+                let p_tot = p1 + k;
+                let g_off = k * p1;
+                let dims = [m * k, g_off + k * (k + 1) / 2, m * p_tot];
+                let sg = load(&args[4])?;
+                let su = load(&args[5])?; // ug<k>x<m> computing L^T * G^T = (G * L)^T!
+                push_mapped(&mut terms, &sg, dims, false,
+                    &|i| i,
+                    &|i| i,
+                    &|i| (i / p1) * p_tot + (i % p1));
+                // G * L: (L^T * G^T)_{col, i} = sum_{j >= col} L_{j, col} * G_{i, j}
+                // L^T is upper-triangular with L^T[col, j] = L[j, col] = ut_idx(k, col, j)!
+                // So ug<k>x<m> applied to (A_u = L^T, B_u = G^T) gives C_u[col, i] = (G*L)[i, col]!
+                push_mapped(&mut terms, &su, dims, true,
+                    &|i| (i % m) * k + (i / m),
+                    &|i| g_off + i,
+                    &|i| (i % m) * p_tot + p1 + (i / m));
+                format!("ggl{m}x{k}x{p1}")
+            }
+            _ => return Err(format!("unsupported rect-seed kind {kind:?}")),
+        };
+        let fmt = fmm::scheme::Format::parse(&fmt_str)?;
+        if mode == "f2" {
+            let mut f2_terms = Vec::with_capacity(terms.len());
+            for [a, b, c] in &terms {
+                let mut tp = [0u64; 3];
+                for (d, v) in [a, b, c].iter().enumerate() {
+                    for (i, &q) in v.iter().enumerate() {
+                        if q.n == 0 { continue; }
+                        if q.d % 2 == 0 { return Err(format!("even den {} cannot reduce mod 2", q.d)); }
+                        if q.n.rem_euclid(2) != 0 { tp[d] |= 1u64 << i; }
+                    }
+                }
+                if tp[0] != 0 && tp[1] != 0 && tp[2] != 0 { f2_terms.push(tp); }
+            }
+            let s = fmm::scheme::Scheme { fmt, ring: fmm::scheme::Ring::F2, terms: f2_terms, neg: Vec::new() };
+            s.verify()?;
+            return Ok(s.to_text(&format!("{fmt_str}_seed_r{}", s.rank()), "fmm rect-seed"));
+        }
+        if mode == "f3" {
+            let (mut pos, mut neg) = (Vec::with_capacity(terms.len()), Vec::with_capacity(terms.len()));
+            for [a, b, c] in &terms {
+                let (mut tp, mut tn) = ([0u64; 3], [0u64; 3]);
+                for (d, v) in [a, b, c].iter().enumerate() {
+                    for (i, &q) in v.iter().enumerate() {
+                        if q.n == 0 { continue; }
+                        let dd = q.d.rem_euclid(3);
+                        if dd == 0 { return Err(format!("den {} div by 3", q.d)); }
+                        match (q.n * dd).rem_euclid(3) {
+                            1 => tp[d] |= 1u64 << i,
+                            2 => tn[d] |= 1u64 << i,
+                            _ => {}
+                        }
+                    }
+                }
+                if (tp[0] | tn[0]) != 0 && (tp[1] | tn[1]) != 0 && (tp[2] | tn[2]) != 0 {
+                    pos.push(tp);
+                    neg.push(tn);
+                }
+            }
+            let s = fmm::scheme::Scheme { fmt, ring: fmm::scheme::Ring::F3, terms: pos, neg };
+            s.verify()?;
+            return Ok(s.to_text(&format!("{fmt_str}_seed_r{}", s.rank()), "fmm rect-seed"));
+        }
+        if mode == "zt" {
+            let (mut pos, mut neg) = (Vec::with_capacity(terms.len()), Vec::with_capacity(terms.len()));
+            for [a, b, c] in &terms {
+                let (mut tp, mut tn) = ([0u64; 3], [0u64; 3]);
+                for (d, v) in [a, b, c].iter().enumerate() {
+                    for (i, &q) in v.iter().enumerate() {
+                        if q.n == 0 { continue; }
+                        if q.d != 1 || q.n.abs() > 1 { return Err(format!("non-ZT entry {}/{}", q.n, q.d)); }
+                        if q.n > 0 { tp[d] |= 1u64 << i; } else { tn[d] |= 1u64 << i; }
+                    }
+                }
+                pos.push(tp);
+                neg.push(tn);
+            }
+            let s = fmm::scheme::Scheme { fmt, ring: fmm::scheme::Ring::ZT, terms: pos, neg };
+            s.verify()?;
+            return Ok(s.to_text(&format!("{fmt_str}_seed_r{}", s.rank()), "fmm rect-seed"));
+        }
+        Err(format!("unsupported mode {mode:?}, expected f2|f3|zt"))
+    };
+    match run() {
+        Ok(s) => { print!("{s}"); 0 }
+        Err(e) => { eprintln!("rect-seed: {e}"); 2 }
+    }
+}
+
+/// `fmm kt-residual N`: inspects the residual tensor after subtracting C(N, 3) skew-symmetric
+/// triple aggregates `T_{i,j,k}(s1)` from `kt_N`, verifying decoupling into N row tensors of
+/// size `(N-1) x (N-1) x N` and printing per-row residual slice matrices for algebraic analysis.
+pub fn kt_residual_main(args: &[String]) -> i32 {
+    let run = || -> Result<(), String> {
+        let [n_str] = args else { return Err("usage: fmm kt-residual N".into()); };
+        let n: usize = n_str.parse().map_err(|_| format!("invalid N: {n_str:?}"))?;
+        let d_k = n * (n - 1) / 2;
+        let d_s = n * (n + 1) / 2;
+        let want = build("kt", n)?;
+        let sign = |e: usize| -> i128 { if e % 2 == 0 { 1 } else { -1 } };
+        let k_idx = |i: usize, j: usize| -> (usize, i128) { pol(b'k', n, i, j).unwrap() };
+        let s_idx = |i: usize, j: usize| -> usize { sym_idx(n, i, j) };
+        for (name, mode) in [("alt_k-j-1", 0usize), ("const_plus1", 1), ("alt_i+j+k", 2)] {
+            let mut rem = want.clone();
+            for i in 0..n {
+                for j in (i + 1)..n {
+                    for k in (j + 1)..n {
+                        let s1 = match mode {
+                            0 => sign(k - j - 1),
+                            1 => 1,
+                            _ => sign(i + j + k),
+                        };
+                        let mut a = vec![Q::ZERO; d_k];
+                        let mut b = vec![Q::ZERO; d_k];
+                        let mut c = vec![Q::ZERO; d_s];
+                        let (aik, _) = k_idx(i, k);
+                        let (aij, _) = k_idx(i, j);
+                        let (bjk, _) = k_idx(j, k);
+                        a[aik] = Q::new(1, 1);
+                        a[aij] = Q::new(s1, 1);
+                        b[bjk] = Q::new(1, 1);
+                        b[aik] = Q::new(1, 1);
+                        c[s_idx(i, j)] = Q::new(1, 1);
+                        c[s_idx(i, k)] = Q::new(-s1, 1);
+                        c[s_idx(j, k)] = Q::new(s1, 1);
+                        for (x, &vx) in a.iter().enumerate().filter(|(_, q)| q.n != 0) {
+                            for (y, &vy) in b.iter().enumerate().filter(|(_, q)| q.n != 0) {
+                                let xy = vx * vy;
+                                for (z, &vz) in c.iter().enumerate().filter(|(_, q)| q.n != 0) {
+                                    let p = xy * vz;
+                                    let e = rem.entry((x, y, z)).or_insert(Q::ZERO);
+                                    *e = *e + Q::new(-p.n, p.d);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            rem.retain(|_, v| v.n != 0);
+            // Count any remaining 3-distinct-index monomials (should be 0!)
+            let mut cross = 0usize;
+            let mut shared_2 = 0usize;
+            for (&(x, y, z), _) in &rem {
+                let mut ka = (0, 0);
+                let mut kb = (0, 0);
+                for p in 0..n {
+                    for q in (p + 1)..n {
+                        if k_idx(p, q).0 == x { ka = (p, q); }
+                        if k_idx(p, q).0 == y { kb = (p, q); }
+                    }
+                }
+                let (ci, ck) = fmm::scheme::ut_pair(n, z);
+                let mut common = 0;
+                for r in 0..n {
+                    if (r == ka.0 || r == ka.1) && (r == kb.0 || r == kb.1) && (r == ci || r == ck) {
+                        common += 1;
+                    }
+                }
+                if common == 0 { cross += 1; } else if common == 2 { shared_2 += 1; }
+            }
+            println!("kt{n} triple-mode={name}: C(n,3)={} rem_nnz={} cross_3idx={cross} ambiguous_2row={shared_2}",
+                n * n.saturating_sub(1) * n.saturating_sub(2) / 6, rem.len());
+        }
+        Ok(())
+    };
+    match run() {
+        Ok(()) => 0,
+        Err(e) => { eprintln!("kt-residual: {e}"); 2 }
+    }
+}
+
+/// Inner 2x2 exact pure-ZT bilinear schemes in full 2x2 matrix coordinates `[r*2 + c]`.
+/// Each entry is `([a00,a01,a10,a11], [b00,b01,b10,b11], [c00,c01,c10,c11])` over `{-1, 0, +1}`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Inner2 {
+    UU2,     // U*U -> U (rank 4)
+    UL2,     // U*L -> G (rank 5)
+    UGtoU2,  // U*G -> U (rank 5)
+    GUtoU2,  // G*U -> U (rank 5)
+    UG2,     // U*G -> G (rank 6)
+    GU2,     // G*U -> G (rank 6)
+    GL2,     // G*L -> G (rank 6)
+    GT2,     // G*G -> U (rank 6)
+    GG2,     // G*G -> G (rank 7, Strassen pure Z_T)
+}
+
+impl Inner2 {
+    fn rank(self) -> usize {
+        match self {
+            Inner2::UU2 => 4,
+            Inner2::UL2 | Inner2::UGtoU2 | Inner2::GUtoU2 => 5,
+            Inner2::UG2 | Inner2::GU2 | Inner2::GL2 | Inner2::GT2 => 6,
+            Inner2::GG2 => 7,
+        }
+    }
+
+    fn terms(self) -> &'static [([i128; 4], [i128; 4], [i128; 4])] {
+        // Indices: 0=(0,0), 1=(0,1), 2=(1,0), 3=(1,1)
+        const UU2: &[([i128; 4], [i128; 4], [i128; 4])] = &[
+            ([1, 0, 0, 0], [1, 0, 0, 0], [1, 0, 0, 0]),
+            ([1, 0, 0, 0], [0, 1, 0, 0], [0, 1, 0, 0]),
+            ([0, 1, 0, 0], [0, 0, 0, 1], [0, 1, 0, 0]),
+            ([0, 0, 0, 1], [0, 0, 0, 1], [0, 0, 0, 1]),
+        ];
+        const UL2: &[([i128; 4], [i128; 4], [i128; 4])] = &[
+            ([1, 0, 0, 0], [1, 0, 0, 0], [1, 0, 0, 0]),
+            ([0, 1, 0, 0], [0, 0, 1, 0], [1, 0, 0, 0]),
+            ([0, 1, 0, 0], [0, 0, 0, 1], [0, 1, 0, 0]),
+            ([0, 0, 0, 1], [0, 0, 1, 0], [0, 0, 1, 0]),
+            ([0, 0, 0, 1], [0, 0, 0, 1], [0, 0, 0, 1]),
+        ];
+        const UG_TO_U2: &[([i128; 4], [i128; 4], [i128; 4])] = &[
+            ([1, 0, 0, 0], [1, 0, 0, 0], [1, 0, 0, 0]),
+            ([0, 1, 0, 0], [0, 0, 1, 0], [1, 0, 0, 0]),
+            ([1, 0, 0, 0], [0, 1, 0, 0], [0, 1, 0, 0]),
+            ([0, 1, 0, 0], [0, 0, 0, 1], [0, 1, 0, 0]),
+            ([0, 0, 0, 1], [0, 0, 0, 1], [0, 0, 0, 1]),
+        ];
+        const GU_TO_U2: &[([i128; 4], [i128; 4], [i128; 4])] = &[
+            ([1, 0, 0, 0], [1, 0, 0, 0], [1, 0, 0, 0]),
+            ([1, 0, 0, 0], [0, 1, 0, 0], [0, 1, 0, 0]),
+            ([0, 1, 0, 0], [0, 0, 0, 1], [0, 1, 0, 0]),
+            ([0, 0, 1, 0], [0, 1, 0, 0], [0, 0, 0, 1]),
+            ([0, 0, 0, 1], [0, 0, 0, 1], [0, 0, 0, 1]),
+        ];
+        const UG2: &[([i128; 4], [i128; 4], [i128; 4])] = &[
+            ([1, 0, 0, 0], [1, 0, 0, 0], [1, 0, 0, 0]),
+            ([0, 1, 0, 0], [0, 0, 1, 0], [1, 0, 0, 0]),
+            ([1, 0, 0, 0], [0, 1, 0, 0], [0, 1, 0, 0]),
+            ([0, 1, 0, 0], [0, 0, 0, 1], [0, 1, 0, 0]),
+            ([0, 0, 0, 1], [0, 0, 1, 0], [0, 0, 1, 0]),
+            ([0, 0, 0, 1], [0, 0, 0, 1], [0, 0, 0, 1]),
+        ];
+        const GU2: &[([i128; 4], [i128; 4], [i128; 4])] = &[
+            ([1, 0, 0, 0], [1, 0, 0, 0], [1, 0, 0, 0]),
+            ([1, 0, 0, 0], [0, 1, 0, 0], [0, 1, 0, 0]),
+            ([0, 1, 0, 0], [0, 0, 0, 1], [0, 1, 0, 0]),
+            ([0, 0, 1, 0], [1, 0, 0, 0], [0, 0, 1, 0]),
+            ([0, 0, 1, 0], [0, 1, 0, 0], [0, 0, 0, 1]),
+            ([0, 0, 0, 1], [0, 0, 0, 1], [0, 0, 0, 1]),
+        ];
+        const GL2: &[([i128; 4], [i128; 4], [i128; 4])] = &[
+            ([1, 0, 0, 0], [1, 0, 0, 0], [1, 0, 0, 0]),
+            ([0, 1, 0, 0], [0, 0, 1, 0], [1, 0, 0, 0]),
+            ([0, 1, 0, 0], [0, 0, 0, 1], [0, 1, 0, 0]),
+            ([0, 0, 1, 0], [1, 0, 0, 0], [0, 0, 1, 0]),
+            ([0, 0, 0, 1], [0, 0, 1, 0], [0, 0, 1, 0]),
+            ([0, 0, 0, 1], [0, 0, 0, 1], [0, 0, 0, 1]),
+        ];
+        const GT2: &[([i128; 4], [i128; 4], [i128; 4])] = &[
+            ([1, 0, 0, 0], [1, 0, 0, 0], [1, 0, 0, 0]),
+            ([0, 1, 0, 0], [0, 0, 1, 0], [1, 0, 0, 0]),
+            ([1, 0, 0, 0], [0, 1, 0, 0], [0, 1, 0, 0]),
+            ([0, 1, 0, 0], [0, 0, 0, 1], [0, 1, 0, 0]),
+            ([0, 0, 1, 0], [0, 1, 0, 0], [0, 0, 0, 1]),
+            ([0, 0, 0, 1], [0, 0, 0, 1], [0, 0, 0, 1]),
+        ];
+        const GG2: &[([i128; 4], [i128; 4], [i128; 4])] = &[
+            // Strassen <2,2,2>:7 over pure Z_T:
+            ([1, 0, 0, 1], [1, 0, 0, 1], [1, 0, 0, 1]),
+            ([0, 0, 1, 1], [1, 0, 0, 0], [0, 0, 1, -1]),
+            ([1, 0, 0, 0], [0, 1, 0, -1], [0, 1, 0, 1]),
+            ([0, 0, 0, 1], [-1, 0, 1, 0], [1, 0, 1, 0]),
+            ([1, 1, 0, 0], [0, 0, 0, 1], [-1, 1, 0, 0]),
+            ([-1, 0, 1, 0], [1, 1, 0, 0], [0, 0, 0, 1]),
+            ([0, 1, 0, -1], [0, 0, 1, 1], [1, 0, 0, 0]),
+        ];
+        match self {
+            Inner2::UU2 => UU2,
+            Inner2::UL2 => UL2,
+            Inner2::UGtoU2 => UG_TO_U2,
+            Inner2::GUtoU2 => GU_TO_U2,
+            Inner2::UG2 => UG2,
+            Inner2::GU2 => GU2,
+            Inner2::GL2 => GL2,
+            Inner2::GT2 => GT2,
+            Inner2::GG2 => GG2,
+        }
+    }
+}
+
+fn is_diag_only_ut(m: usize, v: &[Q]) -> bool {
+    let mut any = false;
+    for i in 0..m {
+        for j in i..m {
+            if v[sym_idx(m, i, j)].n != 0 {
+                any = true;
+                if i != j {
+                    return false;
+                }
+            }
+        }
+    }
+    any
+}
+
+fn classify_block_rev_term(base_op: &str, m: usize, term: &[Vec<Q>; 3]) -> Inner2 {
+    let a_diag = is_diag_only_ut(m, &term[0]);
+    match base_op {
+        "ug" => {
+            if a_diag { Inner2::UG2 } else { Inner2::GG2 }
+        }
+        "ul" => {
+            // Note: in our convention `pol(b'l', m, r, c)` maps `(r, c)` (`r >= c`) to `sym_idx(m, c, r)`,
+            // so diagonal entries of `L` are still exactly `sym_idx(m, i, i)`.
+            let b_diag = is_diag_only_ut(m, &term[1]);
+            match (a_diag, b_diag) {
+                (true, true) => Inner2::UL2,
+                (true, false) => Inner2::UG2,
+                (false, true) => Inner2::GL2,
+                (false, false) => Inner2::GG2,
+            }
+        }
+        "uu" => {
+            let b_diag = is_diag_only_ut(m, &term[1]);
+            let c_diag = is_diag_only_ut(m, &term[2]);
+            match (a_diag, b_diag, c_diag) {
+                (true, true, _) => Inner2::UU2,
+                (true, false, true) => Inner2::UGtoU2,
+                (false, true, true) => Inner2::GUtoU2,
+                (true, false, false) => Inner2::UG2,
+                (false, true, false) => Inner2::GU2,
+                (false, false, true) => Inner2::GT2,
+                (false, false, false) => Inner2::GG2,
+            }
+        }
+        _ => Inner2::GG2,
+    }
+}
+
+fn block_rev_expand(op: &str, m: usize, outer: &[[Vec<Q>; 3]]) -> Result<(Vec<[Vec<Q>; 3]>, String), String> {
+    let (base_op, swap_ac) = match op {
+        "ug" => ("ug", false),
+        "gt" => ("ug", true),
+        "ul" => ("ul", false),
+        "uu" => ("uu", false),
+        "ut" => ("uu", true),
+        _ => return Err(format!("block-rev supports op in ug|gt|ul|uu|ut, got {op:?}")),
+    };
+    let (ka, kb, kc): (u8, u8, u8) = match base_op {
+        "ug" => (b'u', b'g', b'g'),
+        "ul" => (b'u', b'l', b'g'),
+        "uu" => (b'u', b'u', b'u'),
+        _ => unreachable!(),
+    };
+    let n = 2 * m;
+    let dims = mode_dims(base_op, n);
+    let unpack_outer = |kind: u8, vec: &[Q]| -> Vec<(usize, usize, Q)> {
+        let mut out = Vec::new();
+        for i in 0..m {
+            for j in 0..m {
+                if let Some((idx, sg)) = pol(kind, m, i, j) {
+                    let q = vec[idx];
+                    if q.n != 0 {
+                        out.push((i, j, if sg < 0 { -q } else { q }));
+                    }
+                }
+            }
+        }
+        out
+    };
+    let mut counts = [0usize; 9];
+    let mut terms: Vec<[Vec<Q>; 3]> = Vec::new();
+    for oterm in outer {
+        let inner = classify_block_rev_term(base_op, m, oterm);
+        counts[inner as usize] += 1;
+        let oa = unpack_outer(ka, &oterm[0]);
+        let ob = unpack_outer(kb, &oterm[1]);
+        let oc = unpack_outer(kc, &oterm[2]);
+        for &(ua, vb, wc) in inner.terms() {
+            let mut ga = vec![Q::ZERO; dims[0]];
+            let mut gb = vec![Q::ZERO; dims[1]];
+            let mut gc = vec![Q::ZERO; dims[2]];
+            for &(bi, bj, q) in &oa {
+                for r in 0..2 {
+                    for s in 0..2 {
+                        let coef = ua[r * 2 + s];
+                        if coef == 0 { continue; }
+                        if let Some((gi, sg)) = pol(ka, n, 2 * bi + r, 2 * bj + s) {
+                            ga[gi] = ga[gi] + q * Q::new(coef * sg, 1);
+                        }
+                    }
+                }
+            }
+            for &(bi, bj, q) in &ob {
+                for r in 0..2 {
+                    for s in 0..2 {
+                        let coef = vb[r * 2 + s];
+                        if coef == 0 { continue; }
+                        if let Some((gi, sg)) = pol(kb, n, 2 * bi + r, 2 * bj + s) {
+                            gb[gi] = gb[gi] + q * Q::new(coef * sg, 1);
+                        }
+                    }
+                }
+            }
+            for &(bi, bj, q) in &oc {
+                for r in 0..2 {
+                    for s in 0..2 {
+                        let coef = wc[r * 2 + s];
+                        if coef == 0 { continue; }
+                        if let Some((gi, sg)) = pol(kc, n, 2 * bi + r, 2 * bj + s) {
+                            gc[gi] = gc[gi] + q * Q::new(coef * sg, 1);
+                        }
+                    }
+                }
+            }
+            if ga.iter().any(|q| q.n != 0) && gb.iter().any(|q| q.n != 0) && gc.iter().any(|q| q.n != 0) {
+                if swap_ac {
+                    terms.push([gc, gb, ga]);
+                } else {
+                    terms.push([ga, gb, gc]);
+                }
+            }
+        }
+    }
+    let stats = format!(
+        "outer_rank={} -> {op}{n}_rank={} (uu2={} ul2={} ug2u={} gu2u={} ug2={} gu2={} gl2={} gt2={} gg2={})",
+        outer.len(), terms.len(),
+        counts[0], counts[1], counts[2], counts[3], counts[4], counts[5], counts[6], counts[7], counts[8]
+    );
+    Ok((terms, stats))
+}
+
+/// `fmm block-rev (ug|gt|ul|uu|ut) M OUTER_FILE`: reverse outer-blocking (`M x M (x) 2 x 2 -> 2M x 2M`)
+/// classifying each outer term into exact 2x2 pure-Z_T inner schemes (`uu2=4, ul2/ug2u/gu2u=5, ug2/gu2/gl2/gt2=6, gg2=7`),
+/// verifying exactness (`mismatches=0`) and printing the resulting `2M x 2M` scheme to stdout.
+pub fn block_rev_main(args: &[String]) -> i32 {
+    let [op, m_str, path] = args else {
+        eprintln!("usage: fmm block-rev (ug|gt|ul|uu|ut) M OUTER_FILE");
+        return 2;
+    };
+    let run = || -> Result<String, String> {
+        let m: usize = m_str.parse().map_err(|_| format!("invalid M: {m_str:?}"))?;
+        let base_op = match op.as_str() {
+            "ug" | "gt" => "ug",
+            "ul" => "ul",
+            "uu" | "ut" => "uu",
+            _ => return Err(format!("unsupported block-rev op {op:?}")),
+        };
+        let text = std::fs::read_to_string(path).map_err(|e| format!("{path}: {e}"))?;
+        let outer = load_terms(base_op, m, &text)?;
+        verify_exact_q(base_op, m, &outer)?;
+        let (terms, stats) = block_rev_expand(op, m, &outer)?;
+        let n = 2 * m;
+        verify_exact_q(op, n, &terms)?;
+        eprintln!("block-rev OK: {stats}");
+        let src = format!("fmm block-rev {op} {m} {path} ({stats})");
+        Ok(format_assembled_scheme(op, n, &terms, &src))
+    };
+    match run() {
+        Ok(s) => { print!("{s}"); 0 }
+        Err(e) => { eprintln!("block-rev: {e}"); 2 }
+    }
+}
+
+/// `fmm block-rev-scan (ug|ul|uu) M FILE...`: fast weighted reverse-blocking cost report for a list of outer schemes.
+pub fn block_rev_scan_main(args: &[String]) -> i32 {
+    if args.len() < 3 {
+        eprintln!("usage: fmm block-rev-scan (ug|ul|uu) M FILE...");
+        return 2;
+    }
+    let op = args[0].as_str();
+    let m: usize = match args[1].parse() {
+        Ok(v) => v,
+        Err(_) => { eprintln!("invalid M: {}", args[1]); return 2; }
+    };
+    for path in &args[2..] {
+        let text = match std::fs::read_to_string(path) {
+            Ok(t) => t,
+            Err(e) => { eprintln!("{path}: {e}"); continue; }
+        };
+        match load_terms(op, m, &text) {
+            Ok(outer) => {
+                let mut counts = [0usize; 9];
+                let mut cost = 0usize;
+                for t in &outer {
+                    let k = classify_block_rev_term(op, m, t);
+                    counts[k as usize] += 1;
+                    cost += k.rank();
+                }
+                println!(
+                    "{cost}\t{op}{}\touter={}\tuu2={}\tul2={}\tug2u={}\tgu2u={}\tug2={}\tgu2={}\tgl2={}\tgt2={}\tgg2={}\t{path}",
+                    2 * m, outer.len(),
+                    counts[0], counts[1], counts[2], counts[3], counts[4], counts[5], counts[6], counts[7], counts[8]
+                );
+            }
+            Err(e) => eprintln!("{path}: parse error: {e}"),
+        }
+    }
+    0
+}
+
+/// Closed-form pure-Z_T 1-column matrix-vector product `X_n * v` for `X` in `K` (rank `n(n+1)/2 - 1`),
+/// `S` (rank `n(n+1)/2`), or `W` (rank `n(n+1)/2`). Returns `[a_vec, b_vec (len n), c_vec (len n)]`.
+fn analytic_panel_1col(kind: u8, n: usize) -> Vec<[Vec<Q>; 3]> {
+    let da = kind_dim(kind, n);
+    let mut terms = Vec::new();
+    match kind {
+        b'k' => {
+            // Pair terms (0 <= i < j < n): K_{i,j} * (v_j - v_i) -> e_i + e_j - e_{n-1} (or e_i if j == n-1)
+            for i in 0..n {
+                for j in (i + 1)..n {
+                    let (idx, _) = pol(b'k', n, i, j).unwrap();
+                    let mut a = vec![Q::ZERO; da];
+                    let mut b = vec![Q::ZERO; n];
+                    let mut c = vec![Q::ZERO; n];
+                    a[idx] = Q::ONE;
+                    b[i] = -Q::ONE;
+                    b[j] = Q::ONE;
+                    c[i] = Q::ONE;
+                    if j < n - 1 {
+                        c[j] = Q::ONE;
+                        c[n - 1] = -Q::ONE;
+                    }
+                    terms.push([a, b, c]);
+                }
+            }
+            // Row-sum correction terms (0 <= i < n - 1): (sum_{j>i} K_{i,j} - sum_{j<i} K_{j,i}) * v_i -> e_i - e_{n-1}
+            for i in 0..(n - 1) {
+                let mut a = vec![Q::ZERO; da];
+                let mut b = vec![Q::ZERO; n];
+                let mut c = vec![Q::ZERO; n];
+                for j in 0..n {
+                    if let Some((idx, sg)) = pol(b'k', n, i, j) {
+                        a[idx] = Q::new(sg, 1);
+                    }
+                }
+                b[i] = Q::ONE;
+                c[i] = Q::ONE;
+                c[n - 1] = -Q::ONE;
+                terms.push([a, b, c]);
+            }
+        }
+        b's' => {
+            // Pair terms (0 <= i < j < n): S_{i,j} * (v_i + v_j) -> e_i + e_j
+            for i in 0..n {
+                for j in (i + 1)..n {
+                    let (idx, _) = pol(b's', n, i, j).unwrap();
+                    let mut a = vec![Q::ZERO; da];
+                    let mut b = vec![Q::ZERO; n];
+                    let mut c = vec![Q::ZERO; n];
+                    a[idx] = Q::ONE;
+                    b[i] = Q::ONE;
+                    b[j] = Q::ONE;
+                    c[i] = Q::ONE;
+                    c[j] = Q::ONE;
+                    terms.push([a, b, c]);
+                }
+            }
+            // Diagonal correction terms (0 <= i < n): (S_{i,i} - sum_{j!=i} S_{i,j}) * v_i -> e_i
+            for i in 0..n {
+                let mut a = vec![Q::ZERO; da];
+                let mut b = vec![Q::ZERO; n];
+                let mut c = vec![Q::ZERO; n];
+                for j in 0..n {
+                    let (idx, _) = pol(b's', n, i, j).unwrap();
+                    a[idx] = if i == j { Q::ONE } else { -Q::ONE };
+                }
+                b[i] = Q::ONE;
+                c[i] = Q::ONE;
+                terms.push([a, b, c]);
+            }
+        }
+        b'w' => {
+            // Pair terms (0 <= i < j < n): W_{i,j} * (v_i + v_j) -> e_i - e_j
+            for i in 0..n {
+                for j in (i + 1)..n {
+                    let (idx, _) = pol(b'w', n, i, j).unwrap();
+                    let mut a = vec![Q::ZERO; da];
+                    let mut b = vec![Q::ZERO; n];
+                    let mut c = vec![Q::ZERO; n];
+                    a[idx] = Q::ONE;
+                    b[i] = Q::ONE;
+                    b[j] = Q::ONE;
+                    c[i] = Q::ONE;
+                    c[j] = -Q::ONE;
+                    terms.push([a, b, c]);
+                }
+            }
+            // Diagonal correction terms (0 <= i < n): (W_{i,i} - sum_{j>i} W_{i,j} + sum_{j<i} W_{j,i}) * v_i -> e_i
+            for i in 0..n {
+                let mut a = vec![Q::ZERO; da];
+                let mut b = vec![Q::ZERO; n];
+                let mut c = vec![Q::ZERO; n];
+                for j in 0..n {
+                    let (idx, sg) = pol(b'w', n, i, j).unwrap();
+                    a[idx] = if i == j { Q::ONE } else { Q::new(-sg, 1) };
+                }
+                b[i] = Q::ONE;
+                c[i] = Q::ONE;
+                terms.push([a, b, c]);
+            }
+        }
+        _ => unreachable!(),
+    }
+    terms
+}
+
+/// `fmm tile-cols (kg|sg|wg) N P1 FILE1 [P2 FILE2 ...]`:
+/// Tiles verified column-panel schemes (`kg<N>x<P>`, `sg<N>x<P>`, `wg<N>x<P>`) horizontally into a full
+/// `kgN`/`sgN`/`wgN` scheme. Passing `1 auto` inserts a closed-form pure-Z_T 1-column panel
+/// (`n(n+1)/2 - 1` for `kg`, `n(n+1)/2` for `sg`/`wg`). Independently verifies `mismatches=0`.
+pub fn tile_cols_main(args: &[String]) -> i32 {
+    let run = || -> Result<String, String> {
+        if args.len() < 4 || (args.len() - 2) % 2 != 0 {
+            return Err("usage: fmm tile-cols (kg|sg|wg) N P1 FILE1 [P2 FILE2 ... | 1 auto]".into());
+        }
+        let op = args[0].as_str();
+        let kind = match op {
+            "kg" => b'k',
+            "sg" => b's',
+            "wg" => b'w',
+            _ => return Err(format!("tile-cols supports op in kg|sg|wg, got {op:?}")),
+        };
+        let n: usize = args[1].parse().map_err(|_| format!("invalid N: {}", args[1]))?;
+        let da = kind_dim(kind, n);
+        let mut col_off = 0usize;
+        let mut out: Vec<[Vec<Q>; 3]> = Vec::new();
+        for pair in args[2..].chunks_exact(2) {
+            let p: usize = pair[0].parse().map_err(|_| format!("invalid panel width: {}", pair[0]))?;
+            let path = pair[1].as_str();
+            let panel = if path == "auto" {
+                if p != 1 {
+                    return Err("auto panel only supports width P=1".into());
+                }
+                analytic_panel_1col(kind, n)
+            } else {
+                let txt = std::fs::read_to_string(path).map_err(|e| format!("{path}: {e}"))?;
+                parse_fmm(&txt)?
+            };
+            for [pa, pb, pc] in &panel {
+                if pa.len() != da || pb.len() != n * p || pc.len() != n * p {
+                    return Err(format!("{path}: panel dims [{},{},{}] != expected [{da},{},{}]", pa.len(), pb.len(), pc.len(), n * p, n * p));
+                }
+                let mut b = vec![Q::ZERO; n * n];
+                let mut c = vec![Q::ZERO; n * n];
+                for row in 0..n {
+                    for k in 0..p {
+                        b[row * n + col_off + k] = pb[row * p + k];
+                        c[row * n + col_off + k] = pc[row * p + k];
+                    }
+                }
+                out.push([pa.clone(), b, c]);
+            }
+            col_off += p;
+        }
+        if col_off != n {
+            return Err(format!("sum of panel widths {col_off} != N={n}"));
+        }
+        verify_exact_q(op, n, &out)?;
+        let src = format!("fmm tile-cols {}", args.join(" "));
+        Ok(format_assembled_scheme(op, n, &out, &src))
+    };
+    match run() {
+        Ok(s) => { print!("{s}"); 0 }
+        Err(e) => { eprintln!("tile-cols: {e}"); 2 }
+    }
+}
+
+/// Solomonik-Demmel exact bilinear decomposition of the skew-symmetric anticommutator `{K, K'} = K K' + K' K`
+/// of rank `C(n, 3) + 3 * C(n, 2)` over Z (all outputs packed as full `n x n` symmetric matrix entries).
+fn sd_anticomm_terms(n: usize) -> Vec<[Vec<Q>; 3]> {
+    let dk = n * n.saturating_sub(1) / 2;
+    let k_idx = |i: usize, j: usize| -> (usize, i128) { pol(b'k', n, i, j).unwrap() };
+    let mut terms = Vec::with_capacity(n * n.saturating_sub(1) * n.saturating_sub(2) / 6 + 3 * dk);
+    let add_sym_c = |c: &mut [Q], i: usize, j: usize, v: Q| {
+        c[i * n + j] = c[i * n + j] + v;
+        if i != j {
+            c[j * n + i] = c[j * n + i] + v;
+        }
+    };
+    // 1. C(n, 3) symmetric triple terms for 0 <= i < j < k < n:
+    //    (K_{i,j} + K_{j,k} - K_{i,k}) * (K'_{i,j} + K'_{j,k} - K'_{i,k}) * (C_{i,j} + C_{j,k} + C_{i,k})
+    for i in 0..n {
+        for j in (i + 1)..n {
+            for k in (j + 1)..n {
+                let mut a = vec![Q::ZERO; dk];
+                let mut b = vec![Q::ZERO; dk];
+                let mut c = vec![Q::ZERO; n * n];
+                let (eij, _) = k_idx(i, j);
+                let (ejk, _) = k_idx(j, k);
+                let (eik, _) = k_idx(i, k);
+                a[eij] = Q::ONE;
+                a[ejk] = Q::ONE;
+                a[eik] = -Q::ONE;
+                b[eij] = Q::ONE;
+                b[ejk] = Q::ONE;
+                b[eik] = -Q::ONE;
+                add_sym_c(&mut c, i, j, Q::ONE);
+                add_sym_c(&mut c, j, k, Q::ONE);
+                add_sym_c(&mut c, i, k, Q::ONE);
+                terms.push([a, b, c]);
+            }
+        }
+    }
+    // 2. 3 * C(n, 2) edge correction terms for 0 <= i < j < n:
+    for i in 0..n {
+        for j in (i + 1)..n {
+            let (eij, _) = k_idx(i, j);
+            // Term 1: K_{i,j} * K'_{i,j} * (-2 C_{i,i} - 2 C_{j,j} - (n-2) C_{i,j} - sum_{k!=i,j} (C_{i,k} + C_{j,k}))
+            {
+                let mut a = vec![Q::ZERO; dk];
+                let mut b = vec![Q::ZERO; dk];
+                let mut c = vec![Q::ZERO; n * n];
+                a[eij] = Q::ONE;
+                b[eij] = Q::ONE;
+                add_sym_c(&mut c, i, i, Q::new(-2, 1));
+                add_sym_c(&mut c, j, j, Q::new(-2, 1));
+                if n > 2 {
+                    add_sym_c(&mut c, i, j, Q::new(-((n as i128) - 2), 1));
+                }
+                for k in 0..n {
+                    if k != i && k != j {
+                        add_sym_c(&mut c, i, k, -Q::ONE);
+                        add_sym_c(&mut c, j, k, -Q::ONE);
+                    }
+                }
+                terms.push([a, b, c]);
+            }
+            // Vector v_{i,j} = sum_{k != i, j} (K_{j,k} - K_{i,k})
+            let mut vdiff = vec![Q::ZERO; dk];
+            for k in 0..n {
+                if k != i && k != j {
+                    let (ejk, sjk) = k_idx(j, k);
+                    let (eik, sik) = k_idx(i, k);
+                    vdiff[ejk] = vdiff[ejk] + Q::new(sjk, 1);
+                    vdiff[eik] = vdiff[eik] + Q::new(-sik, 1);
+                }
+            }
+            // Term 2: -K_{i,j} * vdiff(K') * C_{i,j}
+            {
+                let mut a = vec![Q::ZERO; dk];
+                let mut c = vec![Q::ZERO; n * n];
+                a[eij] = -Q::ONE;
+                add_sym_c(&mut c, i, j, Q::ONE);
+                terms.push([a, vdiff.clone(), c]);
+            }
+            // Term 3: -vdiff(K) * K'_{i,j} * C_{i,j}
+            {
+                let mut b = vec![Q::ZERO; dk];
+                let mut c = vec![Q::ZERO; n * n];
+                b[eij] = -Q::ONE;
+                add_sym_c(&mut c, i, j, Q::ONE);
+                terms.push([vdiff, b, c]);
+            }
+        }
+    }
+    terms
+}
+
+/// `fmm assemble-kk N LIE_FILE`: assembles full skew-symmetric matrix product `K * K'` (`kkN`) via
+/// Jordan-Lie splitting `K K' = (1/2) {K, K'} + (1/2) [K, K']`, combining the closed-form
+/// Solomonik-Demmel anticommutator (`C(N,3) + 3 C(N,2)`) with a verified `lieN` Lie-bracket scheme.
+pub fn assemble_kk_main(args: &[String]) -> i32 {
+    let [n_str, path] = args else {
+        eprintln!("usage: fmm assemble-kk N LIE_FILE");
+        return 2;
+    };
+    let run = || -> Result<String, String> {
+        let n: usize = n_str.parse().map_err(|_| format!("invalid N: {n_str:?}"))?;
+        let dk = n * n.saturating_sub(1) / 2;
+        let txt = std::fs::read_to_string(path).map_err(|e| format!("{path}: {e}"))?;
+        let lie = load_terms("lie", n, &txt)?;
+        verify_exact_q("lie", n, &lie)?;
+        let half = Q::new(1, 2);
+        let mut out = sd_anticomm_terms(n);
+        for [_, _, c] in &mut out {
+            for q in c.iter_mut() {
+                if q.n != 0 { *q = *q * half; }
+            }
+        }
+        for [a, b, c_lie] in &lie {
+            if a.len() != dk || b.len() != dk || c_lie.len() != dk {
+                return Err(format!("{path}: lie{n} factor len mismatch"));
+            }
+            let mut c = vec![Q::ZERO; n * n];
+            for i in 0..n {
+                for j in (i + 1)..n {
+                    let (idx, _) = pol(b'k', n, i, j).unwrap();
+                    let v = c_lie[idx];
+                    if v.n != 0 {
+                        let hv = v * half;
+                        c[i * n + j] = hv;
+                        c[j * n + i] = -hv;
+                    }
+                }
+            }
+            out.push([a.clone(), b.clone(), c]);
+        }
+        verify_exact_q("kk", n, &out)?;
+        let src = format!("fmm assemble-kk {n} {path} (SD-anticomm {} + lie{n} {} = {})", out.len() - lie.len(), lie.len(), out.len());
+        Ok(format_assembled_scheme("kk", n, &out, &src))
+    };
+    match run() {
+        Ok(s) => { print!("{s}"); 0 }
+        Err(e) => { eprintln!("assemble-kk: {e}"); 2 }
     }
 }
 
@@ -2230,5 +3649,83 @@ mod tests {
         let n = |v: &[i128]| v.iter().map(|a| a * a).sum::<i128>();
         assert_eq!(n(&cd_mul(&x, &y)), n(&x) * n(&y));
         assert_ne!(cd_mul(&x, &y), cd_mul(&y, &x));
+    }
+
+    #[test]
+    fn sd_anticomm_plus_lie_matches_kk() {
+        let half = Q::new(1, 2);
+        for n in [4usize, 5, 6] {
+            let dk = n * (n - 1) / 2;
+            let mut terms = sd_anticomm_terms(n);
+            assert_eq!(terms.len(), n * (n - 1) * (n - 2) / 6 + 3 * dk);
+            for [_, _, c] in &mut terms {
+                for q in c.iter_mut() {
+                    if q.n != 0 { *q = *q * half; }
+                }
+            }
+            for (ea, eb, ec, sg) in fmm::scheme::lie_entries(n) {
+                let mut a = vec![Q::ZERO; dk];
+                let mut b = vec![Q::ZERO; dk];
+                let mut c = vec![Q::ZERO; n * n];
+                a[ea] = Q::ONE;
+                b[eb] = Q::ONE;
+                // Find (i, j) with i < j corresponding to ec
+                'find: for i in 0..n {
+                    for j in (i + 1)..n {
+                        if pol(b'k', n, i, j).unwrap().0 == ec {
+                            let hv = Q::new(sg as i128, 2);
+                            c[i * n + j] = hv;
+                            c[j * n + i] = -hv;
+                            break 'find;
+                        }
+                    }
+                }
+                terms.push([a, b, c]);
+            }
+            verify_exact_q("kk", n, &terms).expect("Jordan-Lie assembly failed");
+        }
+    }
+
+    #[test]
+    fn block_rev_naive_outer_verifies() {
+        // Verify reverse outer-blocking M=2 (2x2 outer x 2x2 inner -> 4x4) for all 5 supported ops!
+        for (op, base) in [("ug", "ug"), ("gt", "ug"), ("ul", "ul"), ("uu", "uu"), ("ut", "uu")] {
+            let dims = mode_dims(base, 2);
+            let want = build(base, 2).unwrap();
+            let mut outer = Vec::new();
+            for (&(ia, ib, ic), &val) in &want {
+                let mut a = vec![Q::ZERO; dims[0]];
+                let mut b = vec![Q::ZERO; dims[1]];
+                let mut c = vec![Q::ZERO; dims[2]];
+                a[ia] = Q::ONE;
+                b[ib] = Q::ONE;
+                c[ic] = val;
+                outer.push([a, b, c]);
+            }
+            let (expanded, _) = block_rev_expand(op, 2, &outer).unwrap();
+            verify_exact_q(op, 4, &expanded).unwrap_or_else(|e| panic!("block_rev {op}4 failed: {e}"));
+        }
+    }
+
+    #[test]
+    fn analytic_panel_1col_tiles_exact() {
+        for (op, kind, expect_per_col) in [("kg", b'k', 20usize), ("sg", b's', 21), ("wg", b'w', 21)] {
+            let n = 6usize;
+            let col = analytic_panel_1col(kind, n);
+            assert_eq!(col.len(), expect_per_col);
+            let mut out = Vec::new();
+            for c_off in 0..n {
+                for [pa, pb, pc] in &col {
+                    let mut b = vec![Q::ZERO; n * n];
+                    let mut c = vec![Q::ZERO; n * n];
+                    for row in 0..n {
+                        b[row * n + c_off] = pb[row];
+                        c[row * n + c_off] = pc[row];
+                    }
+                    out.push([pa.clone(), b, c]);
+                }
+            }
+            verify_exact_q(op, n, &out).unwrap_or_else(|e| panic!("tile_cols {op}{n} failed: {e}"));
+        }
     }
 }

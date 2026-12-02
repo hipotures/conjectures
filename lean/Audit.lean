@@ -56,7 +56,7 @@ import OctonionMM
 #print axioms StructuredMM.uu6_rank_le_50
 #print axioms StructuredMM.wt5_rank_le_41
 #print axioms StructuredMM.kt6_rank_le_55
-#print axioms StructuredMM.kk5_rank_le_47
+#print axioms StructuredMM.kk5_rank_le_45
 #print axioms StructuredMM.uw5_rank_le_53
 #print axioms StructuredMM.ss5_rank_le_58
 #print axioms StructuredMM.ww5_rank_le_66

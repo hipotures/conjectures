@@ -19,7 +19,7 @@ it is proved by the Lean kernel is stated by its category (below).
 | [Erdős–Gyárfás](#erdősgyárfás-conjecture) | [Cycles of length 4, 8, 16 and 32 in censuses of cubic graphs](results/cubic-census-power-of-two-cycles/) | preprint, v1.2.0 | C | [PDF](results/cubic-census-power-of-two-cycles/paper.pdf) · [TeX](results/cubic-census-power-of-two-cycles/paper.tex) · [C++](results/cubic-census-power-of-two-cycles/src) · [Python](results/cubic-census-power-of-two-cycles/check_witnesses.py) · [Data](results/cubic-census-power-of-two-cycles/data) |
 | [Erdős–Gyárfás](#erdősgyárfás-conjecture) | [The smallest Tutte–Coxeter lifts without cycles of length 32](results/tutte-coxeter-lifts-without-32-cycles/) | preprint, v1.2.0 | B | [PDF](results/tutte-coxeter-lifts-without-32-cycles/paper.pdf) · [TeX](results/tutte-coxeter-lifts-without-32-cycles/paper.tex) · [Lean](lean/ErdosGyarfas/TutteCoxeter.lean) · [Python](results/tutte-coxeter-lifts-without-32-cycles/encode.py) · [Data](results/tutte-coxeter-lifts-without-32-cycles/data) |
 | [Structured matrix multiplication](#structured-matrix-multiplication) | [Bilinear algorithms for structured 6×6 matrix products, with Lean certificates](results/structured-matrix-products-n6/) | preprint, v1.3.0 | A (upper bounds) | [PDF](results/structured-matrix-products-n6/paper.pdf) · [TeX](results/structured-matrix-products-n6/paper.tex) · [Lean](lean/StructuredMM) · [Rust/CUDA](results/structured-matrix-products-n6/src) · [Data](results/structured-matrix-products-n6/data) |
-| [Structured matrix multiplication](#structured-matrix-multiplication) | [Bilinear algorithms for structured matrix products of sizes 4 to 10, with Lean certificates](results/structured-matrix-products-n4-10/) | preprint, v1.6.0 | A (Table 1) | [PDF](results/structured-matrix-products-n4-10/paper.pdf) · [TeX](results/structured-matrix-products-n4-10/paper.tex) · [Lean](lean/StructuredMM) · [Rust/CUDA](results/structured-matrix-products-n4-10/src) · [Data](results/structured-matrix-products-n4-10/data) |
+| [Structured matrix multiplication](#structured-matrix-multiplication) | [Bilinear algorithms for structured matrix products of sizes 4 to 10, with Lean certificates](results/structured-matrix-products-n4-10/) | preprint, v1.8.0 | A (Table 1) | [PDF](results/structured-matrix-products-n4-10/paper.pdf) · [TeX](results/structured-matrix-products-n4-10/paper.tex) · [Lean](lean/StructuredMM) · [Rust/CUDA](results/structured-matrix-products-n4-10/src) · [Python](results/structured-matrix-products-n4-10/verify.py) · [Data](results/structured-matrix-products-n4-10/data) |
 | [Octonion multiplication](#octonion-multiplication) | [An explicit rank-25 algorithm for octonion multiplication, with a Lean certificate](results/octonion-multiplication-rank-25/) | preprint, v1.5.1 | A | [PDF](results/octonion-multiplication-rank-25/paper.pdf) · [TeX](results/octonion-multiplication-rank-25/paper.tex) · [Lean](lean/OctonionMM) · [Rust/CUDA](results/octonion-multiplication-rank-25/src) · [Data](results/octonion-multiplication-rank-25/data) |
 | [Octonion multiplication](#octonion-multiplication) | [Octonion multiplication has real tensor rank at most 24](results/octonion-multiplication-rank-24/) | preprint, v1.7.0 | B | [PDF](results/octonion-multiplication-rank-24/paper.pdf) · [TeX](results/octonion-multiplication-rank-24/paper.tex) · [Lean](lean/OctonionMM/OctR24.lean) · [Rust](results/octonion-multiplication-rank-24/src) · [Python](results/octonion-multiplication-rank-24/verify.py) · [Data](results/octonion-multiplication-rank-24/data) |
 
@@ -223,21 +223,23 @@ the octonion product defined by Cayley–Dickson doubling.
 
 ### [Bilinear algorithms for structured matrix products of sizes 4 to 10, with Lean certificates](results/structured-matrix-products-n4-10/paper.pdf)
 
-Structured matrix multiplication · category A (Table 1) · 6 pages ·
-[v1.6.0, doi:10.5281/zenodo.24688884](https://doi.org/10.5281/zenodo.24688884)
+Structured matrix multiplication · category A (Table 1) · 9 pages · v1.8.0
+(replaces [v1.6.0, doi:10.5281/zenodo.24688884](https://doi.org/10.5281/zenodo.24688884))
 
 Seven entries of the ISSAC 2026 catalog of structured products improve at
-n = 4, 5. Five are below every published scheme over ℤ and over ℚ: **47** for
-two skew-symmetric 5×5 matrices (was 48), and **53**, **58**, **60**, **66**
-(were 54, 59, 64, 68). Two improve the published integer schemes: **41**
-(was 44) and **33** (was 35). The skew-symmetric Gram product at n = 6 drops
-from 57 to **55**.
+n = 4, 5. Five are below every published scheme over ℤ and over ℚ: **45** for
+two skew-symmetric 5×5 matrices, with coefficients 0, ±1 (was 48), and
+**53**, **58**, **60**, **66** (were 54, 59, 64, 68). Two improve the
+published integer schemes: **41** (was 44) and **33** (was 35). The
+skew-symmetric Gram product at n = 6 drops from 57 to **55**.
 
 Explicit schemes for all 19 families of the catalog at n = 6, 7, 8 and for five
-of them at n = 9, 10, for example **243** instead of the naive 448 for a
-symmetric times a skew-symmetric 8×8 matrix. The improvements are theorems of
-the Lean kernel, as are two relations between families; the larger schemes are
-checked by an exact rational program.
+of them at n = 9, 10, for example **235** instead of the naive 448 for a
+symmetric times a skew-symmetric 8×8 matrix. Compared with the best bound that
+block splittings and peeling give from published schemes, they are lower in 66
+of 67 cells over ℚ. The improvements are theorems of the Lean kernel, as are
+two relations between families; every scheme is checked by two independent
+exact programs (Rust and dependency-free Python).
 
 [PDF](results/structured-matrix-products-n4-10/paper.pdf) ·
 [TeX](results/structured-matrix-products-n4-10/paper.tex) ·
@@ -335,13 +337,13 @@ category-A witnesses are proved 2-connected.
 | R(uu6)&nbsp;≤&nbsp;**50**, coefficients ±1 | 51 (announced) | `uu6_rank_le_50` | upper triangular algebra |
 | R(wt5)&nbsp;≤&nbsp;**41**, coefficients ±1 | 44 over ℤ (40 over ℚ) | `wt5_rank_le_41` | |
 
-Sizes 4 to 10 (v1.6.0; `xy` is X(a)·Y(b) with kinds `g` general, `u` upper
+Sizes 4 to 10 (v1.8.0; `xy` is X(a)·Y(b) with kinds `g` general, `u` upper
 triangular, `s` symmetric, `w` skew-symmetric off the diagonal, `k`
 skew-symmetric; `xt` is the upper triangle of X(a)·X(b)ᵀ):
 
 | Bound | Previous | Lean theorem | Notes |
 |---|---|---|---|
-| R(kk5)&nbsp;≤&nbsp;**47** over ℤ[1/2] | 48 | `kk5_rank_le_47` | |
+| R(kk5)&nbsp;≤&nbsp;**45**, coefficients ±1 | 48 | `kk5_rank_le_45` | 47 over ℤ[1/2] in v1.6.0 |
 | R(uw5)&nbsp;≤&nbsp;**53**, coefficients ±1 | 54 | `uw5_rank_le_53` | |
 | R(ss5)&nbsp;≤&nbsp;**58** over ℚ | 59 (58 announced over F₃) | `ss5_rank_le_58` | |
 | R(sw5)&nbsp;≤&nbsp;**60** over ℤ[1/2] | 64 (61 announced) | `sw5_rank_le_60` | |
@@ -350,7 +352,12 @@ skew-symmetric; `xt` is the upper triangle of X(a)·X(b)ᵀ):
 | R(kt6)&nbsp;≤&nbsp;**55**, coefficients ±1 | 57 (v1.3.0) | `kt6_rank_le_55` | |
 
 Table 2 of that paper gives schemes for all 19 families at n = 6, 7, 8 and five
-at n = 9, 10 (checked by an exact rational program, not in Lean). Lean also
+at n = 9, 10, checked by two exact programs, not in Lean. Table 3 compares each
+with the best bound from published schemes by 2×2 block splittings and peeling:
+lower in 66 of 67 cells over ℚ (equal for ul8) and in 61 of 63 over ℤ. For st_n
+an explicit construction gives C(n+2, 3) over ℤ[1/2] (checked for n ≤ 14).
+Newer, automatically checked values are in the
+[live catalog](https://hipotures.github.io/machina-visualis/bilinear/live-catalog.html). Lean also
 proves R(ug_n) = R(gt_n) for every n (`ug_gt_same_length`) and, for n ≤ 10,
 that deleting the diagonal of a `w`-type factor keeps the rank bound
 (`kg_le_wg`, `kk_le_ww`).
@@ -401,7 +408,10 @@ Every push runs [`verify.yml`](.github/workflows/verify.yml):
    CI runs the encoding tests and the smallest SAT case with its DRAT check;
    `prove.py` reproduces all cases. For the octonion rank-24 certificate, CI
    runs the independent exact checker `verify.py`. That run also confirms that
-   the Lean module holds this certificate.
+   the Lean module holds this certificate. For the structured products of sizes
+   4 to 10, CI runs the dependency-free checker `verify.py` on all 204 scheme
+   files of the catalog snapshot (with their SHA-256 checksums) and the
+   self-test of `compute_baselines.py`, which recomputes the block bounds.
 
 To reproduce locally:
 

@@ -1,0 +1,14 @@
+{
+ "description": "Structured-format ranks announced in text WITHOUT a published scheme file (not verified by us). Used only for annotation; never as an explicit baseline.",
+ "checked_utc": "2026-12-02T19:00:00Z",
+ "claims": [
+  {"fmt": "sw", "n": 5, "rank": 61, "ring": "Q", "char0": true, "source_short": "flip-cpd PR #1", "source": "https://github.com/khoruzhii/flip-cpd/pull/1", "status": "claim in PR description (opened 2026-11-25, open, head f40b9058); no scheme file published"},
+  {"fmt": "ww", "n": 5, "rank": 67, "ring": "Q", "char0": true, "source_short": "flip-cpd PR #1", "source": "https://github.com/khoruzhii/flip-cpd/pull/1", "status": "claim in PR description; no scheme file published"},
+  {"fmt": "ss", "n": 5, "rank": 58, "ring": "F3 (3-adic lift to Z/3^31)", "char0": false, "source_short": "flip-cpd PR #1", "source": "https://github.com/khoruzhii/flip-cpd/pull/1", "status": "claim in PR description; F3 scheme lifted 3-adically, no rational reconstruction stated; no scheme file published"},
+  {"fmt": "wt", "n": 5, "rank": 40, "ring": "Q", "char0": true, "source_short": "flip-cpd PR #1", "source": "https://github.com/khoruzhii/flip-cpd/pull/1", "status": "claim in PR description (recursion triple (0,2,2); equals the published Q rank 40); no scheme file published"},
+  {"fmt": "ut", "n": 6, "rank": 50, "ring": "Z", "char0": true, "source_short": "flip-cpd PR #1", "source": "https://github.com/khoruzhii/flip-cpd/pull/1", "status": "claim in PR description; no scheme file published"},
+  {"fmt": "uu", "n": 6, "rank": 51, "ring": "Z", "char0": true, "source_short": "flip-cpd PR #1", "source": "https://github.com/khoruzhii/flip-cpd/pull/1", "status": "claim in PR description; no scheme file published"},
+  {"fmt": "st", "n": 6, "rank": 63, "ring": "Q", "char0": true, "source_short": "flip-cpd PR #1", "source": "https://github.com/khoruzhii/flip-cpd/pull/1", "status": "claim in PR description (max denominator 8); no scheme file published"},
+  {"fmt": "wt", "n": 6, "rank": 77, "ring": "Q", "char0": true, "source_short": "flip-cpd PR #1", "source": "https://github.com/khoruzhii/flip-cpd/pull/1", "status": "claim in PR description (k = 22 lifting); no scheme file published"}
+ ]
+}

@@ -8,7 +8,7 @@ import StructuredMM.Wt5R41
 import StructuredMM.Product
 import StructuredMM.Iso
 import StructuredMM.Kt6R55
-import StructuredMM.Kk5R47
+import StructuredMM.Kk5R45
 import StructuredMM.Uw5R53
 import StructuredMM.Ss5R58
 import StructuredMM.Ww5R66
