@@ -2,8 +2,8 @@ cff-version: 1.2.0
 message: "If you use these results, formal proofs, or certificates, please cite them as below."
 title: "Machina Mundi: computer-assisted and formally verified results on open problems in mathematics"
 type: software
-version: "1.6.0"
-date-released: "2026-11-30"
+version: "1.7.0"
+date-released: "2026-12-02"
 doi: "10.5281/zenodo.24588312"
 authors:
   - family-names: "Marszałek"

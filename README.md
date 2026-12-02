@@ -21,7 +21,7 @@ it is proved by the Lean kernel is stated by its category (below).
 | [Structured matrix multiplication](#structured-matrix-multiplication) | [Bilinear algorithms for structured 6×6 matrix products, with Lean certificates](results/structured-matrix-products-n6/) | preprint, v1.3.0 | A (upper bounds) | [PDF](results/structured-matrix-products-n6/paper.pdf) · [TeX](results/structured-matrix-products-n6/paper.tex) · [Lean](lean/StructuredMM) · [Rust/CUDA](results/structured-matrix-products-n6/src) · [Data](results/structured-matrix-products-n6/data) |
 | [Structured matrix multiplication](#structured-matrix-multiplication) | [Bilinear algorithms for structured matrix products of sizes 4 to 10, with Lean certificates](results/structured-matrix-products-n4-10/) | preprint, v1.6.0 | A (Table 1) | [PDF](results/structured-matrix-products-n4-10/paper.pdf) · [TeX](results/structured-matrix-products-n4-10/paper.tex) · [Lean](lean/StructuredMM) · [Rust/CUDA](results/structured-matrix-products-n4-10/src) · [Data](results/structured-matrix-products-n4-10/data) |
 | [Octonion multiplication](#octonion-multiplication) | [An explicit rank-25 algorithm for octonion multiplication, with a Lean certificate](results/octonion-multiplication-rank-25/) | preprint, v1.5.1 | A | [PDF](results/octonion-multiplication-rank-25/paper.pdf) · [TeX](results/octonion-multiplication-rank-25/paper.tex) · [Lean](lean/OctonionMM) · [Rust/CUDA](results/octonion-multiplication-rank-25/src) · [Data](results/octonion-multiplication-rank-25/data) |
-| [Octonion multiplication](#octonion-multiplication) | [Octonion multiplication has real tensor rank at most 24](results/octonion-multiplication-rank-24/) | draft, not released | B | [PDF](results/octonion-multiplication-rank-24/paper.pdf) · [TeX](results/octonion-multiplication-rank-24/paper.tex) · [Lean](lean/OctonionMM/OctR24.lean) · [Rust](results/octonion-multiplication-rank-24/src) · [Python](results/octonion-multiplication-rank-24/verify.py) · [Data](results/octonion-multiplication-rank-24/data) |
+| [Octonion multiplication](#octonion-multiplication) | [Octonion multiplication has real tensor rank at most 24](results/octonion-multiplication-rank-24/) | preprint, v1.7.0 | B | [PDF](results/octonion-multiplication-rank-24/paper.pdf) · [TeX](results/octonion-multiplication-rank-24/paper.tex) · [Lean](lean/OctonionMM/OctR24.lean) · [Rust](results/octonion-multiplication-rank-24/src) · [Python](results/octonion-multiplication-rank-24/verify.py) · [Data](results/octonion-multiplication-rank-24/data) |
 
 **Figures.** Interactive figures for these results are at
 [hipotures.github.io/machina-visualis](https://hipotures.github.io/machina-visualis/)
@@ -223,7 +223,7 @@ the octonion product defined by Cayley–Dickson doubling.
 
 ### [Octonion multiplication has real tensor rank at most 24](results/octonion-multiplication-rank-24/paper.pdf)
 
-Octonion multiplication · category B · 11 pages · draft, not released
+Octonion multiplication · category B · 11 pages · v1.7.0
 
 The product of two octonions needs at most **24** real multiplications, one
 fewer than the bound 25 of Jain (2026). The decomposition is invariant under a
@@ -364,14 +364,14 @@ Lower bounds (border rank, Koszul–Young flattenings, not formalized): st6, wt6
 > **Problem.** What is the tensor rank (the least number of multiplications of
 > a bilinear algorithm) of octonion multiplication? Over ℝ it lies between 18
 > and 24. The lower bound and the earlier upper bound 25 are due to Jain
-> (arXiv:2608.16649, 2026); the upper bound 24 is below (draft).
+> (arXiv:2608.16649, 2026); the upper bound 24 is below (v1.7.0).
 
 | Bound | Previous | Lean theorem | Notes |
 |---|---|---|---|
 | R(T_O)&nbsp;≤&nbsp;**25** over ℤ[1/2] | 25 over ℝ, not explicit (Jain); 30 explicit (Cariow–Cariowa) | `oct_rank_le_25` | coefficients 0, ±½, ±1, ±2 |
 | R(T_O)&nbsp;≤&nbsp;**30** over ℤ | 30 (Cariow–Cariowa) | `oct_rank_le_30` | coefficients 0, ±1; every commutative ring |
 | R(T_O)&nbsp;≤&nbsp;**21** over F₃ | — | `oct_rank_le_21_mod3` | split octonions; does not lift to ℤ₃ |
-| R(T_O)&nbsp;≤&nbsp;**24** over ℝ (draft) | 25 over ℝ (Jain) | `oct_r24_certificate` (category B) | S₃-symmetric; real algebraic coefficients; Krawczyk certificate, theorem proved in the paper; the ansatz needs 1/2 (`oct_r24_two_unit`) |
+| R(T_O)&nbsp;≤&nbsp;**24** over ℝ | 25 over ℝ (Jain) | `oct_r24_certificate` (category B) | S₃-symmetric; real algebraic coefficients; Krawczyk certificate, theorem proved in the paper; the ansatz needs 1/2 (`oct_r24_two_unit`) |
 
 Lower bounds: 18 over ℝ (Jain, formalized in Lean with Mathlib); over ℂ,
 Koszul–Young flattenings give only border rank ≥ 14 (not formalized).

@@ -12,7 +12,8 @@ Two steps are proved in the paper and are not formalized:
 - the link between the integers evaluated by Lean and the Jacobian of the equations, that is,
   formal differentiation, unpacking, and the bound ω of Lemma 4.2.
 
-Paper: [`paper.pdf`](paper.pdf) ([TeX](paper.tex)). Draft, not yet released.
+Release v1.7.0.
+Paper: [`paper.pdf`](paper.pdf) ([TeX](paper.tex)).
 
 > **Theorem.** For the tensor T_O of octonion multiplication (e_i e_j = ±e_k, Cayley–Dickson
 > doubling), R_ℝ(T_O) ≤ 24. The decomposition is defined over a real number field, so the
